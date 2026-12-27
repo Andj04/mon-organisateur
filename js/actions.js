@@ -4,7 +4,8 @@ import { learn, unlearn, forget, predict, CORRECTION_WEIGHT } from './classifier
 import { todayISO, addDays, diffDays, toISO } from './dates.js';
 import { nextDue, firstDue } from './recurrence.js';
 
-export const PROJECT_COLORS = ['#6366f1', '#8b5cf6', '#ec4899', '#f43f5e', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#0ea5e9', '#64748b'];
+export const PROJECT_COLORS = ['#2f45ff', '#10131c', '#6f7cff', '#aeb8ff', '#5a6072', '#1b2a99', '#8a90a2', '#ff5a3c'];
+export const DOMAINS = ['Études', 'Carrière', 'Association', 'Finances', 'Santé', 'Relations', 'Perso'];
 
 export const getProject = (id) => state.projects.find((p) => p.id === id) || null;
 export const getTask = (id) => state.tasks.find((t) => t.id === id) || null;
@@ -28,7 +29,7 @@ function findTask(s, id) {
 }
 
 // ---- Projets ----
-export function createProject({ name, description = '', color, inactivityDays = 14 }) {
+export function createProject({ name, description = '', color, inactivityDays = 14, domain = '' }) {
   const id = uid();
   update((s) => {
     s.projects.push({
@@ -41,6 +42,7 @@ export function createProject({ name, description = '', color, inactivityDays = 
       lastActivity: Date.now(),
       archived: false,
       inactivityDays,
+      domain,
       snoozeUntil: null,
     });
   });

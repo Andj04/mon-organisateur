@@ -25,6 +25,9 @@ export function taskRow(t, { showProject = true } = {}) {
     meta.push(`<span class="meta">${icon('clock')}${esc(t.time.replace(':', 'h'))}</span>`);
   }
   if (t.blocked) meta.push(`<span class="meta late">${icon('alert')}Bloquée</span>`);
+  if (!t.done && t.startedAt) meta.push(`<span class="meta today">${icon('next')}En cours</span>`);
+  else if (!t.done && t.start && t.start <= today) meta.push(`<span class="meta late">${icon('flag')}Pas commencée</span>`);
+  else if (!t.done && t.start) meta.push(`<span class="meta">${icon('flag')}Début ${esc(dueLabel(t.start).toLowerCase())}</span>`);
   if (t.link) meta.push(`<span class="meta">${icon('mail')}Mail</span>`);
   if (t.recurrence) meta.push(`<span class="meta">${icon('repeat')}${esc(recurrenceLabel(t.recurrence))}</span>`);
   if (t.subtasks.length) {

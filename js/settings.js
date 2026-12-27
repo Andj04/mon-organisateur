@@ -4,6 +4,7 @@ import { esc } from './text.js';
 import { icon } from './icons.js';
 import { timeAgo } from './dates.js';
 import { notifPermission, notifSupported } from './notify.js';
+import { securitySection } from './secure.js';
 
 function syncCard() {
   const s = state.sync;
@@ -13,6 +14,7 @@ function syncCard() {
   else if (s.status === 'syncing') status = 'Synchronisation en cours…';
   else if (s.status === 'reconnect') status = 'Connexion expirée. Clique sur « Reconnecter » pour reprendre.';
   else if (s.status === 'error') status = `Erreur : ${esc(s.error)}`;
+  else if (s.status === 'locked') status = 'En pause : tes données du Drive sont chiffrées, saisis ta phrase secrète ci-dessous.';
   else status = `Avec ${esc(state.settings.driveEmail)} · dernière synchro ${esc(timeAgo(s.lastSync))}`;
   return `
   <section class="group">
@@ -73,6 +75,7 @@ export function settingsView(theme) {
   </section>
 
   ${syncCard()}
+  ${securitySection()}
 
   <section class="group">
     <h3 class="group-title">Assistant</h3>

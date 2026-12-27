@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Mon Organisateur</title>
   <meta name="description" content="Projets, tâches et journée au même endroit.">
-  <meta name="theme-color" content="#f5f6fa">
+  <meta name="theme-color" content="#ffffff">
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <script>
     try { var t = localStorage.getItem('mo-theme'); if (t && t !== 'auto') document.documentElement.dataset.theme = t; } catch (e) {}
@@ -18,10 +20,14 @@
 </head>
 <body>
   <div class="app">
-    <aside class="sidebar" id="sidebar"></aside>
+    <header class="topbar" id="topbar"></header>
     <main class="view" id="view"></main>
+    <div class="d-wipe" id="dwipe" aria-hidden="true"></div>
+    <aside class="d-panel" id="panel" aria-label="Assistant"></aside>
+    <footer class="deskfoot" id="deskfoot"></footer>
     <nav class="tabbar" id="tabbar"></nav>
   </div>
+  <div class="d-overlay" id="overlay" hidden></div>
   <div class="toasts" id="toasts" aria-live="polite"></div>
   <dialog class="sheet" id="sheet"></dialog>
   <noscript>Cette application a besoin de JavaScript pour fonctionner.</noscript>

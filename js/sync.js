@@ -3,6 +3,9 @@
 import { state, update, subscribe, SYNC_KEYS, migrate } from './store.js';
 import { googleFetch, SCOPES, NeedAuthError, forgetGoogleToken } from './google.js';
 import { mergeData } from './merge.js';
+import { load, save } from './db.js';
+import { encryptJSON, decryptJSON } from './crypto.js';
+import { todayISO } from './dates.js';
 
 const FILE_NAME = 'mon-organisateur.json';
 const API = 'https://www.googleapis.com/drive/v3';
@@ -10,6 +13,32 @@ const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
 let running = null;
 let timer = null;
 let onSynced = () => {};
+const KEEP_COPIES = 30;
+
+// ---- Clé de chiffrement de cet appareil (rangée à part, jamais synchronisée en clair) ----
+let key = null;
+let keyLoaded = false;
+export async function getKey() {
+  if (!keyLoaded) { key = await load('dek'); keyLoaded = true; }
+  return key;
+}
+export async function setKey(k, meta) {
+  key = k;
+  keyLoaded = true;
+  await save('dek', k);
+  update((s) => { s.settings.crypto = meta; }, { silent: true });
+}
+export async function clearKey({ disabledHere = false } = {}) {
+  key = null;
+  keyLoaded = true;
+  await save('dek', null);
+  update((s) => {
+    s.settings.crypto = null;
+    // Prévient les autres appareils que le chiffrement a été désactivé volontairement.
+    if (disabledHere) s.shared.encryptionOffAt = Date.now();
+  }, { silent: !disabledHere });
+}
+const passStamp = (m) => (m ? m.passAt || m.enabledAt || 0 : 0);
 export function afterSync(fn) { onSynced = fn; }
 
 const drive = (url, opts, interactive) =>
@@ -31,7 +60,13 @@ async function findFile(interactive) {
   return (await res.json()).files?.[0] || null;
 }
 
-async function upload(fileId, data, interactive) {
+async function body() {
+  const plain = { ...payload(), savedAt: state.savedAt };
+  const k = await getKey();
+  return k && state.settings.crypto ? encryptJSON(plain, k, state.settings.crypto) : plain;
+}
+
+async function upload(fileId, data, interactive, name = FILE_NAME) {
   const body = JSON.stringify(data);
   if (fileId) {
     await drive(`${UPLOAD}/files/${fileId}?uploadType=media`, {
@@ -40,7 +75,7 @@ async function upload(fileId, data, interactive) {
     return;
   }
   const boundary = 'mo' + Math.random().toString(36).slice(2);
-  const meta = JSON.stringify({ name: FILE_NAME, parents: ['appDataFolder'] });
+  const meta = JSON.stringify({ name, parents: ['appDataFolder'] });
   const multipart = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${boundary}--`;
   await drive(`${UPLOAD}/files?uploadType=multipart`, {
     method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body: multipart,
@@ -58,7 +93,21 @@ async function run(interactive) {
     const file = await findFile(interactive);
     let merged = payload();
     if (file) {
-      const remote = await (await drive(`${API}/files/${file.id}?alt=media`, {}, interactive)).json();
+      const raw = await (await drive(`${API}/files/${file.id}?alt=media`, {}, interactive)).json();
+      let remote;
+      try {
+        remote = await decryptJSON(raw, await getKey());
+      } catch (e) {
+        // Chiffré avec une clé que cet appareil n'a pas : on n'écrase surtout pas le fichier.
+        if (e.locked) update((s) => { s.settings.crypto = e.meta; }, { silent: true });
+        throw e;
+      }
+      if (raw.enc && passStamp(raw.enc) > passStamp(state.settings.crypto)) {
+        update((s) => { s.settings.crypto = raw.enc; }, { silent: true }); // phrase changée sur un autre appareil
+      }
+      if (!raw.enc && key && (remote.shared?.encryptionOffAt || 0) > (state.settings.crypto?.enabledAt || 0)) {
+        await clearKey(); // chiffrement désactivé sur un autre appareil
+      }
       merged = mergeData(merged, remote);
       update((s) => {
         for (const k of SYNC_KEYS) s[k] = merged[k];
@@ -66,16 +115,47 @@ async function run(interactive) {
         Object.assign(s, migrate(s)); // complète ce qui manquerait (données d'une ancienne version)
       }, { silent: true });
     }
-    await upload(file?.id, { ...payload(), savedAt: state.savedAt }, interactive);
+    const data = await body();
+    await upload(file?.id, data, interactive);
     setStatus('ok');
+    dailyCopy(data).catch(() => {}); // une copie datée par jour, sans bloquer la synchro
     onSynced();
     return true;
   } catch (e) {
     if (e.needAuth) setStatus('reconnect');
+    else if (e.locked) setStatus('locked', e.message);
     else setStatus('error', e.message);
     if (interactive) throw e;
     return false;
   }
+}
+
+// ---- Copies datées : une par jour dans le même dossier caché, les 30 dernières sont gardées ----
+async function dailyCopy(data) {
+  const today = todayISO();
+  if (state.settings.lastBackup === today) return;
+  await upload(null, data, false, `copie-${today}.json`);
+  update((s) => { s.settings.lastBackup = today; }, { silent: true });
+  const old = (await listCopies()).slice(KEEP_COPIES);
+  for (const f of old) await drive(`${API}/files/${f.id}`, { method: 'DELETE' }, false);
+}
+
+export async function listCopies() {
+  const q = encodeURIComponent("name contains 'copie-'");
+  const res = await drive(`${API}/files?spaces=appDataFolder&q=${q}&orderBy=name desc&pageSize=100&fields=files(id,name,size)`, {}, false);
+  return ((await res.json()).files || []).filter((f) => /^copie-\d{4}-\d{2}-\d{2}\.json$/.test(f.name));
+}
+
+export async function readCopy(id) {
+  const raw = await (await drive(`${API}/files/${id}?alt=media`, {}, false)).json();
+  return decryptJSON(raw, await getKey());
+}
+
+// Après une restauration : remplace le fichier du Drive sans fusion, pour que les autres appareils reprennent cette version.
+export async function forceUpload() {
+  const file = await findFile(false);
+  await upload(file?.id, await body(), false);
+  setStatus('ok');
 }
 
 export function syncNow({ interactive = false } = {}) {
@@ -92,7 +172,7 @@ export function disconnectSync() {
 export function startAutoSync() {
   // Après chaque modification, synchronise quelques secondes plus tard.
   subscribe((s, info) => {
-    if (info.silent || !s.settings.syncEnabled || s.sync.status === 'reconnect') return;
+    if (info.silent || !s.settings.syncEnabled || s.sync.status === 'reconnect' || s.sync.status === 'locked') return;
     clearTimeout(timer);
     timer = setTimeout(() => syncNow(), 4000);
   });

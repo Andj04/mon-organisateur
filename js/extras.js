@@ -178,10 +178,12 @@ export function setSearch(value) { query = value; }
 export function moreView() {
   const fuDue = state.followups.filter((f) => !f.done && f.remindOn && f.remindOn <= todayISO()).length;
   const tiles = [
+    ['objectifs', 'Objectifs', 'flag', `${state.goals.length} objectif${state.goals.length > 1 ? 's' : ''}`],
+    ['habitudes', 'Habitudes', 'repeat', `${state.habits.length} suivie${state.habits.length > 1 ? 's' : ''}`],
     ['projets', 'Projets', 'folder', `${activeProjects().length} projets`],
     ['mails', 'Mails', 'mail', state.accounts.length ? `${state.accounts.length} compte${state.accounts.length > 1 ? 's' : ''}` : 'À connecter'],
     ['assistant', 'Assistant', 'sparkles', 'Pose une question'],
-    ['revue', 'Revue', 'check', 'Bilan de la semaine'],
+    ['revue', 'Bilans', 'check', 'Bilan de la semaine'],
     ['relances', 'Relances', 'clock', fuDue ? `${fuDue} à faire` : 'Personnes à relancer'],
     ['idees', 'Idées', 'pencil', `${state.ideas.length} idée${state.ideas.length > 1 ? 's' : ''}`],
     ['recherche', 'Recherche', 'list', 'Tout retrouver'],

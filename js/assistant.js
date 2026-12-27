@@ -186,7 +186,7 @@ export function assistantView() {
     </div>
   </div>
   ${chat ? `<p class="chat-title">${esc(chat.title)} · ${esc(timeAgo(chat.updatedAt))}</p>` : ''}
-  ${configured ? '' : `<div class="card form-card"><p class="fine">${icon('alert')}Pour utiliser l'assistant, saisis le mot de passe choisi sur Vercel dans <a href="#/reglages"><b>Réglages</b></a>.</p></div>`}
+  ${configured ? '' : `<div class="card form-card"><p class="fine">${icon('alert')}<span>Pour utiliser l'assistant, saisis le mot de passe choisi sur Vercel dans <a href="#/reglages"><b>Réglages</b></a>.</span></p></div>`}
   <div class="chat" id="chat">
     ${messages.length ? '' : `
       <div class="chat-hello">${icon('sparkles', 'empty-ic')}<h3>Pose-moi une question</h3>

@@ -7,7 +7,7 @@ import { dueLabel, WEEKDAYS_SHORT, MONDAY_FIRST, fmt, todayISO, toISO, weekday }
 import { recurrenceLabel } from './recurrence.js';
 import {
   getTask, getProject, activeProjects, createTask, addIdea, updateTask, moveTask, deleteTask, completeTask, reopenTask,
-  addSubtask, toggleSubtask, deleteSubtask, suggestProject, createProject, updateProject, deleteProject, PROJECT_COLORS,
+  addSubtask, toggleSubtask, deleteSubtask, suggestProject, createProject, updateProject, deleteProject, PROJECT_COLORS, DOMAINS,
 } from './actions.js';
 import { projectDot, PRIORITY_LABELS } from './views.js';
 import { toast } from './toast.js';
@@ -222,6 +222,9 @@ function renderTaskSheet(box, id) {
         <input type="date" data-field="due" value="${t.due || ''}"></label>
       <label class="field"><span>${icon('clock')}Heure</span>
         <input type="time" data-field="time" value="${t.time || ''}"></label>
+      <label class="field"><span>${icon('flag')}Début prévu</span>
+        <input type="date" data-field="start" value="${t.start || ''}">
+        <small class="fine">Si la tâche n'a pas démarré à cette date, l'application te prévient.</small></label>
       <div class="field full"><span>${icon('flag')}Priorité</span>
         <div class="segmented prio">${PRIORITY_LABELS.map((l, i) => `<button type="button" class="${t.priority === i ? 'on' : ''} p${i}" data-ts="prio" data-v="${i}">${l}</button>`).join('')}</div>
       </div>
@@ -248,6 +251,7 @@ function renderTaskSheet(box, id) {
     </div>
 
     <div class="ts-actions">
+      ${t.done ? '' : `<button type="button" class="chip ${t.startedAt ? 'on' : ''}" data-ts="started">${icon('next')}${t.startedAt ? 'En cours' : 'Je commence'}</button>`}
       <button type="button" class="chip ${t.blocked ? 'on warn' : ''}" data-ts="blocked">${icon('alert')}${t.blocked ? 'Bloquée' : 'Marquer bloquée'}</button>
       ${t.due ? `<button type="button" class="chip" data-ts="gcal">${icon('calendar')}${t.gcalId ? 'Mettre à jour Google Agenda' : 'Rappel Google Agenda'}</button>` : ''}
       ${t.link ? `<a class="chip" href="${esc(t.link)}" target="_blank" rel="noopener">${icon('mail')}Mail d'origine</a>` : ''}
@@ -280,6 +284,7 @@ function bindTaskSheet(box, id) {
     if (f === 'projectId') { moveTask(id, e.target.value || null); rerender(); }
     else if (f === 'due') { updateTask(id, { due: e.target.value || null, notified: null }); }
     else if (f === 'time') { updateTask(id, { time: e.target.value || null, notified: null }); }
+    else if (f === 'start') { updateTask(id, { start: e.target.value || null, startNotified: null }); }
   });
   box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-ts]');
@@ -306,6 +311,7 @@ function bindTaskSheet(box, id) {
         break;
       }
       case 'blocked': updateTask(id, { blocked: !t.blocked }); rerender(); break;
+      case 'started': updateTask(id, { startedAt: t.startedAt ? null : Date.now() }); rerender(); break;
       case 'gcal': import('./calendar.js').then((m) => m.pushTaskToGoogle(id)).then(rerender); break;
       case 'sub-toggle': toggleSubtask(id, v); rerender(); break;
       case 'sub-del': deleteSubtask(id, v); rerender(); break;
@@ -339,6 +345,8 @@ export function openProjectEditor(id, onCreated) {
       <h2 class="sheet-title">${p ? 'Modifier le projet' : 'Nouveau projet'}</h2>
       <label class="field"><span>Nom</span><input name="name" required maxlength="60" value="${esc(p?.name || '')}" placeholder="Ex : Association, PFE, Stage…" autocomplete="off"></label>
       <label class="field"><span>Description</span><textarea name="description" rows="3" placeholder="De quoi s'agit-il ? Ces mots aident aussi le rangement automatique.">${esc(p?.description || '')}</textarea></label>
+      <label class="field"><span>Domaine de vie</span><select name="domain"><option value="">Aucun</option>${DOMAINS.map((d) => `<option ${d === p?.domain ? 'selected' : ''}>${d}</option>`).join('')}</select>
+        <small class="fine">Sert à l'équilibre de vie, dans la vue Objectifs.</small></label>
       <label class="field"><span>${icon('bell')}Me prévenir si aucune activité depuis</span>
         <select name="inactivityDays">${[[0, 'Jamais'], [3, '3 jours'], [7, '1 semaine'], [14, '2 semaines'], [21, '3 semaines'], [30, '1 mois']].map(([v, l]) => `<option value="${v}" ${(p?.inactivityDays ?? 14) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <div class="field"><span>Couleur</span><div class="swatches">${PROJECT_COLORS.map((c) => `<button type="button" class="swatch ${c === color ? 'on' : ''}" style="--c:${c}" data-color="${c}" aria-label="Couleur ${c}"></button>`).join('')}</div></div>
@@ -370,7 +378,7 @@ export function openProjectEditor(id, onCreated) {
       e.preventDefault();
       const name = form.elements.name.value.trim();
       if (!name) return;
-      const data = { name, description: form.description.value.trim(), color, inactivityDays: Number(form.inactivityDays.value) };
+      const data = { name, description: form.description.value.trim(), color, inactivityDays: Number(form.inactivityDays.value), domain: form.domain.value };
       if (p) { updateProject(id, data); closeSheet(); toast('Projet enregistré'); }
       else { const newId = createProject(data); toast(`Projet « ${name} » créé`); closeSheet(() => onCreated?.(newId)); }
     });

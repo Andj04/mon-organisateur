@@ -6,7 +6,7 @@ export const SCHEMA_VERSION = 2;
 
 // Données partagées entre appareils (synchronisées avec Google Drive).
 // Les mails eux-mêmes restent sur chaque appareil : seuls les comptes et leurs autorisations circulent.
-export const SYNC_KEYS = ['projects', 'tasks', 'events', 'ideas', 'followups', 'log', 'model', 'stats', 'deleted', 'shared', 'chats', 'accounts', 'vault'];
+export const SYNC_KEYS = ['projects', 'tasks', 'events', 'ideas', 'followups', 'log', 'model', 'stats', 'deleted', 'shared', 'chats', 'accounts', 'vault', 'goals', 'vision', 'habits'];
 
 const defaults = () => ({
   version: SCHEMA_VERSION,
@@ -17,6 +17,9 @@ const defaults = () => ({
   ideas: [], // { id, text, createdAt, updatedAt }
   followups: [], // { id, person, subject, kind: 'relancer'|'attente', since, remindOn, done, link, updatedAt }
   log: [], // tâches terminées : { taskId, projectId, title, at }
+  goals: [], // objectifs : { id, title, domain, deadline, milestones: [{ id, title, done }], projectIds, createdAt, updatedAt }
+  vision: [], // cartes du vision board : { id, kind: 'photo'|'phrase'|'mot'|'objectif', text, caption, domain, image, goalId, order, updatedAt }
+  habits: [], // habitudes : { id, title, domain, days (jours prévus, vide = tous), goalId, log: { 'AAAA-MM-JJ': { done, at } }, createdAt, updatedAt }
   model: { words: {}, docs: {} },
   stats: { autoKept: 0, autoFixed: 0 },
   deleted: {}, // éléments supprimés : { id: date }, pour que la suppression se propage aux autres appareils
@@ -26,6 +29,8 @@ const defaults = () => ({
       mailConsent: false, // autorise l'assistant à lire objet, expéditeur et court extrait des mails
       autoMailTasks: true, // analyse automatique des nouveaux mails (si autorisé)
       briefing: true, // résumé du matin
+      startAlertDays: 1, // alerte « pas commencé » : 0 = le jour même, 1 ou 3 jours après la date de début
+      visionReminder: 'jour', // rappel du vision board : 'jamais', 'jour' ou 'semaine'
     },
   },
   // Coffre synchronisé dans ton Drive : mot de passe de l'assistant et autorisations Google longue durée.
@@ -33,6 +38,9 @@ const defaults = () => ({
   // Propre à cet appareil :
   settings: {
     notifications: false, lastSummary: null, syncEnabled: false, driveEmail: '',
+    lastBackup: null, // dernière copie datée envoyée dans le Drive
+    crypto: null, // chiffrement du fichier Drive : { keyId, salt, iter, wrapPass, wrapRec } (la clé elle-même est rangée à part)
+    lastVisionReminder: null,
   },
   accounts: [], // comptes mail : { id, type: 'gmail'|'outlook', email, createdAt }
   mails: {}, // cache local : { [accountId]: { fetchedAt, items: [] } }

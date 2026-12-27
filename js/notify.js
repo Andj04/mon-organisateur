@@ -3,6 +3,8 @@
 import { state, update } from './store.js';
 import { todayISO, nowTime } from './dates.js';
 import { openTasks, dueFollowups } from './actions.js';
+import { notStarted, visionOfTheDay } from './life.js';
+import { weekday } from './dates.js';
 
 export const notifSupported = () => 'Notification' in window && 'serviceWorker' in navigator;
 export const notifPermission = () => (notifSupported() ? Notification.permission : 'unsupported');
@@ -75,6 +77,23 @@ function tick() {
       if (follow) parts.push(`${follow} relance${follow > 1 ? 's' : ''}`);
       show('Ta journée', { body: parts.join(' · '), tag: 'resume' });
     }
+  }
+
+  // Tâches qui n'ont pas démarré à la date prévue : une alerte par jour, à partir de 9 h.
+  if (time >= '09:00') {
+    for (const t of notStarted(today)) {
+      if (t.startNotified === today) continue;
+      update((s) => { const x = s.tasks.find((y) => y.id === t.id); if (x) x.startNotified = today; }, { silent: true });
+      show('Pas encore commencé', { body: t.title, tag: 'start-' + t.id, data: { taskId: t.id } });
+    }
+  }
+
+  // Rappel du vision board (chaque jour ou chaque lundi), à partir de 8 h.
+  const r = state.shared.prefs.visionReminder || 'jour';
+  const v = visionOfTheDay(today);
+  if (v && r !== 'jamais' && time >= '08:00' && state.settings.lastVisionReminder !== today && (r === 'jour' || weekday(today) === 1)) {
+    update((s) => { s.settings.lastVisionReminder = today; }, { silent: true });
+    show('Ton vision board', { body: v.kind === 'phrase' ? `« ${v.text} »` : (v.caption || 'Prends une minute pour regarder ta vision.'), tag: 'vision' });
   }
 
   // Rappels à l'heure exacte.

@@ -1,7 +1,7 @@
 // Fusion de deux versions des données (cet appareil et Google Drive).
 // Pour chaque élément, la version modifiée le plus récemment l'emporte ; une suppression l'emporte
 // sur toute modification plus ancienne.
-const LISTS = ['projects', 'tasks', 'events', 'ideas', 'followups', 'chats', 'accounts'];
+const LISTS = ['projects', 'tasks', 'events', 'ideas', 'followups', 'chats', 'accounts', 'goals', 'vision', 'habits'];
 const MAX_CHATS = 10;
 const TOMBSTONE_DAYS = 90;
 
@@ -31,6 +31,17 @@ export function mergeData(a, b) {
     .filter((l) => { const k = l.taskId + ':' + l.at; if (seen.has(k)) return false; seen.add(k); return true; })
     .sort((x, y) => x.at - y.at)
     .slice(-2000);
+
+  // Habitudes : chaque jour coché ou décoché garde sa propre date, pour ne rien perdre entre deux appareils.
+  const habitsA = new Map((a.habits || []).map((h) => [h.id, h]));
+  const habitsB = new Map((b.habits || []).map((h) => [h.id, h]));
+  out.habits = out.habits.map((h) => {
+    const log = {};
+    for (const src of [habitsA.get(h.id)?.log, habitsB.get(h.id)?.log, h.log]) {
+      for (const [day, v] of Object.entries(src || {})) if (!log[day] || (v.at || 0) > (log[day].at || 0)) log[day] = v;
+    }
+    return { ...h, log };
+  });
 
   out.chats = out.chats.sort((x, y) => stamp(y) - stamp(x)).slice(0, MAX_CHATS);
   // Un même compte mail ajouté sur deux appareils ne doit apparaître qu'une fois.

@@ -21,6 +21,10 @@ import { preloadGoogle } from './google.js';
 import { makeBriefing, briefingHandlers } from './briefing.js';
 import { analyzeMails, mailTasksHandlers, proposalsCard } from './mailtasks.js';
 import { setMailsTop } from './mail.js';
+import { deskView, deskTab, deskTabs, deskRight, panelView, searchOverlay, DESK_TABS } from './desk.js';
+import { suggestProject } from './actions.js';
+import { secureHandlers, initLock, maybeWelcome, isLocked } from './secure.js';
+import { lifeHandlers, goalsList, balanceCard, visionBoard, visionFooter, habitsTable, habitsToday } from './life.js';
 
 const $ = (sel) => document.querySelector(sel);
 const filter = { status: 'open', project: 'all' };
@@ -31,7 +35,7 @@ function applyTheme(t) {
   if (t === 'auto') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = t;
   const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#0f1117' : '#f5f6fa';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#0d0f16' : '#ffffff';
 }
 
 // ---------- Navigation ----------
@@ -41,19 +45,22 @@ function route() {
 }
 
 const NAV = [
-  ['aujourdhui', "Aujourd'hui", 'sun'],
+  ['aujourdhui', 'Accueil', 'sun'],
   ['taches', 'Tâches', 'tasks'],
   ['agenda', 'Agenda', 'calendar'],
   ['projets', 'Projets', 'folder'],
   ['mails', 'Mails', 'mail'],
   ['assistant', 'Assistant', 'sparkles'],
-  ['revue', 'Revue', 'check'],
+  ['objectifs', 'Objectifs', 'flag'],
+  ['vision', 'Vision', 'sparkles'],
+  ['habitudes', 'Habitudes', 'repeat'],
+  ['revue', 'Bilans', 'check'],
   ['relances', 'Relances', 'clock'],
   ['idees', 'Idées', 'pencil'],
   ['recherche', 'Recherche', 'list'],
   ['reglages', 'Réglages', 'sliders'],
 ];
-const TABS = ['aujourdhui', 'agenda', 'taches'];
+const TABS = ['aujourdhui', 'agenda', 'taches', 'vision'];
 const SECTION_OF = { projet: 'projets', boite: 'projets' };
 
 function badgeFor(k) {
@@ -64,38 +71,130 @@ function badgeFor(k) {
   return 0;
 }
 
+// ---------- Interface ordinateur ----------
+const desk = () => matchMedia('(min-width: 900px)').matches;
+const ui = { panel: local.get('assistant-open') === 'true', search: false };
+let inkFrom = null;
+
+function initDesk() {
+  $('#topbar').innerHTML = `
+    <a class="d-brand" href="#/aujourdhui"><span class="d-logo" aria-hidden="true"><i></i></span><span>Mon Organisateur</span></a>
+    <div class="d-tabs-wrap"><nav class="d-tabs" id="dtabs" aria-label="Vues"></nav><span class="d-ink" id="dink" aria-hidden="true"></span></div>
+    <button class="d-search" data-action="open-search">${icon('list')}<span>Rechercher</span><kbd>Ctrl K</kbd></button>
+    <button class="btn d-add" data-action="quick-add">${icon('plus')}<span>Ajouter</span></button>
+    <div class="d-right" id="dright"></div>`;
+  $('#deskfoot').innerHTML = `
+    <span class="d-where"><i></i><span id="dwhere"></span></span>
+    <span class="d-track"><i id="dtrack"></i></span>
+    <span class="d-hint">Molette ou flèches ← → pour changer de vue</span>
+    <button class="d-assist" data-action="toggle-assistant">${icon('sparkles')}Assistant</button>`;
+}
+
+function moveInk(animate) {
+  const ink = $('#dink');
+  const on = document.querySelector('.d-tab.on');
+  if (!ink || !on) { if (ink) ink.style.opacity = 0; return; }
+  const to = { x: on.offsetLeft, w: on.offsetWidth };
+  if (animate && inkFrom) {
+    ink.style.transition = 'none';
+    ink.style.transform = `translateX(${inkFrom.x}px)`;
+    ink.style.width = inkFrom.w + 'px';
+    void ink.offsetWidth;
+    ink.style.transition = '';
+  }
+  ink.style.opacity = 1;
+  ink.style.transform = `translateX(${to.x}px)`;
+  ink.style.width = to.w + 'px';
+  inkFrom = to;
+}
+
+function renderDeskChrome(r) {
+  const active = deskTab(r.name);
+  $('#dtabs').innerHTML = deskTabs(active, badgeFor);
+  $('#dright').innerHTML = deskRight();
+  const i = DESK_TABS.findIndex(([k]) => k === active);
+  $('#dwhere').textContent = i >= 0 ? DESK_TABS[i][1] : 'Réglages';
+  const track = $('#dtrack');
+  track.style.width = `${100 / DESK_TABS.length}%`;
+  track.style.transform = `translateX(${Math.max(i, 0) * 100}%)`;
+  track.style.opacity = i >= 0 ? 1 : 0;
+  document.body.classList.toggle('panel-open', ui.panel);
+  $('#panel').innerHTML = ui.panel ? panelView() : '';
+  const ov = $('#overlay');
+  ov.hidden = !ui.search;
+  ov.innerHTML = ui.search ? searchOverlay() : '';
+}
+
 function renderChrome(r) {
+  if (desk()) { renderDeskChrome(r); return; }
   const active = SECTION_OF[r.name] || r.name;
   const navItem = ([k, label, ic]) => {
     const n = badgeFor(k);
     return `<a href="#/${k}" class="nav-item ${active === k ? 'on' : ''}">${icon(ic)}<span>${label}</span>${n ? `<b class="badge">${n}</b>` : ''}</a>`;
   };
-  const syncDot = state.settings.syncEnabled ? `<a href="#/reglages" class="sync-chip ${state.sync.status}" title="Synchronisation">${icon('repeat')}${state.sync.status === 'reconnect' ? 'Reconnecter' : state.sync.status === 'error' ? 'Erreur synchro' : 'Synchronisé'}</a>` : '';
-
-  $('#sidebar').innerHTML = `
-    <div class="brand"><img src="icons/icon.svg" alt="" width="32" height="32"><span>Mon Organisateur</span></div>
-    <button class="btn primary block" data-action="quick-add">${icon('plus')}Nouvelle tâche<kbd>N</kbd></button>
-    <nav class="nav">${NAV.map(navItem).join('')}</nav>
-    <div class="side-section">
-      <div class="side-title"><span>Projets</span><button class="icon-btn small" data-action="new-project" aria-label="Nouveau projet">${icon('plus')}</button></div>
-      ${activeProjects().map((p) => {
-        const n = state.tasks.filter((t) => t.projectId === p.id && !t.done).length;
-        return `<a href="#/projet/${p.id}" class="nav-item sub ${r.name === 'projet' && r.arg === p.id ? 'on' : ''}">${projectDot(p)}<span>${esc(p.name)}</span>${n ? `<small>${n}</small>` : ''}</a>`;
-      }).join('') || '<p class="side-empty">Aucun projet pour l\'instant.</p>'}
-    </div>
-    ${syncDot}`;
-
   const tab = (k) => navItem(NAV.find((x) => x[0] === k));
   const moreOn = !TABS.includes(active);
   const moreBadge = ['relances', 'mails'].reduce((a, k) => a + badgeFor(k), 0);
   $('#tabbar').innerHTML = `
-    ${tab('aujourdhui')}${tab('agenda')}
+    ${tab('aujourdhui')}${tab('taches')}
     <button class="fab" data-action="quick-add" aria-label="Nouvelle tâche">${icon('plus')}</button>
-    ${tab('taches')}
+    ${tab('agenda')}${tab('vision')}
     <a href="#/plus" class="nav-item ${moreOn ? 'on' : ''}">${icon('list')}<span>Plus</span>${moreBadge ? `<b class="badge">${moreBadge}</b>` : ''}</a>`;
 }
 
+// Passe à la vue précédente ou suivante (molette, flèches).
+function stepView(dir) {
+  const i = DESK_TABS.findIndex(([k]) => k === deskTab(route().name));
+  const next = DESK_TABS[Math.min(DESK_TABS.length - 1, Math.max(0, (i < 0 ? 0 : i) + dir))][0];
+  if (next !== deskTab(route().name)) location.hash = `#/${next}`;
+}
+
+function openSearch() { ui.search = true; render(); $('#overlay [data-search]')?.focus(); }
+function closeSearch() { if (!ui.search) return; ui.search = false; render(); }
+function togglePanel(force) {
+  ui.panel = force ?? !ui.panel;
+  local.set('assistant-open', ui.panel);
+  render();
+  if (ui.panel) setTimeout(() => $('#panel textarea[name="q"]')?.focus(), 60);
+}
+
+// Molette : fait défiler la liste survolée tant qu'elle peut défiler, sinon change de vue.
+const wheel = { acc: 0, lockUntil: 0, lastInner: 0, timer: 0 };
+function canScroll(el, dy, horizontal) {
+  for (; el && el !== document.body; el = el.parentElement) {
+    const cs = getComputedStyle(el);
+    if (horizontal) {
+      if (el.scrollWidth > el.clientWidth + 1 && /(auto|scroll)/.test(cs.overflowX)
+        && ((dy > 0 && el.scrollLeft + el.clientWidth < el.scrollWidth - 1) || (dy < 0 && el.scrollLeft > 0))) return true;
+    } else if (el.scrollHeight > el.clientHeight + 1 && /(auto|scroll)/.test(cs.overflowY)
+      && ((dy > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1) || (dy < 0 && el.scrollTop > 0))) return true;
+  }
+  return false;
+}
+function onWheel(e) {
+  if (isLocked()) return;
+  if (!desk() || e.ctrlKey || ui.search || $('#sheet').open || e.target.closest('#panel, #overlay, .sheet')) return;
+  const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+  const d = horizontal ? e.deltaX : e.deltaY;
+  if (!d) return;
+  const now = Date.now();
+  if (canScroll(e.target, d, horizontal)) { wheel.lastInner = now; return; }
+  e.preventDefault();
+  // Un geste qui continue (inertie du pavé tactile) ne fait pas sauter deux vues.
+  if (now < wheel.lockUntil) { wheel.lockUntil = now + 220; return; }
+  if (now - wheel.lastInner < 450) return;
+  clearTimeout(wheel.timer);
+  wheel.timer = setTimeout(() => { wheel.acc = 0; }, 220);
+  wheel.acc += d;
+  if (Math.abs(wheel.acc) >= 60) {
+    stepView(wheel.acc > 0 ? 1 : -1);
+    wheel.acc = 0;
+    wheel.lockUntil = now + 650;
+  }
+}
+
 function renderView(r) {
+  if (desk()) return deskView(r, { filter, theme: getTheme() });
   switch (r.name) {
     case 'taches': return tasksView(filter);
     case 'agenda': return calendarView(r.arg, r.arg2);
@@ -105,6 +204,9 @@ function renderView(r) {
     case 'mails': return mailsView();
     case 'assistant': return assistantView();
     case 'revue': return reviewView();
+    case 'objectifs': return `<div class="page-head"><h1>Objectifs</h1><button class="btn primary" data-action="new-goal">${icon('plus')}<span>Nouveau</span></button></div>${goalsList()}<div class="card d-dark-card m-balance">${balanceCard()}</div>`;
+    case 'vision': return `<div class="vision-wrap m-vision"><div class="page-head"><h1>Vision</h1><button class="btn d-light" data-action="new-vision">${icon('plus')}<span>Carte</span></button></div>${visionBoard()}${visionFooter()}</div>`;
+    case 'habitudes': return `<div class="page-head"><h1>Habitudes</h1><button class="btn primary" data-action="new-habit">${icon('plus')}<span>Nouvelle</span></button></div><h3 class="group-title">Aujourd'hui</h3>${habitsToday()}<div class="m-habits">${habitsTable(7)}</div>`;
     case 'relances': return followupsView();
     case 'idees': return ideasView();
     case 'recherche': return searchView();
@@ -115,16 +217,29 @@ function renderView(r) {
 }
 
 let lastRouteKey = '';
+let lastTabIndex = -1;
 function render({ transition = false } = {}) {
-  const r = route();
+  let r = route();
+  if (desk() && ['assistant', 'recherche', 'plus'].includes(r.name)) {
+    // Sur ordinateur, l'assistant est un panneau et la recherche une fenêtre : on reste sur la vue en cours.
+    if (r.name === 'assistant') { ui.panel = true; local.set('assistant-open', true); }
+    if (r.name === 'recherche') ui.search = true;
+    const back = lastRouteKey && !lastRouteKey.startsWith(r.name + '/') ? lastRouteKey.split('/').filter(Boolean).join('/') : 'aujourdhui';
+    history.replaceState(null, '', '#/' + back);
+    r = route();
+  }
   const doRender = () => {
-    renderChrome(r);
     const view = $('#view');
+    // Garde la position des listes qui défilent à l'intérieur des vues.
+    const scrolls = {};
+    document.querySelectorAll('[data-scroll]').forEach((el) => { scrolls[el.dataset.scroll] = el.scrollTop; });
     // Garde le focus et le curseur dans un champ en cours de saisie.
     const f = document.activeElement;
-    const keep = f && view.contains(f) && f.matches('input[data-setting], input[data-search], input[data-shared-tt], textarea[name="q"]')
+    const keep = f && f.closest('#view, #panel, #overlay') && f.matches('input[data-setting], input[data-search], input[data-shared-tt], textarea[name="q"]')
       ? { sel: f.matches('[data-search]') ? '[data-search]' : f.matches('[name="q"]') ? 'textarea[name="q"]' : `[data-setting="${f.dataset.setting}"],[data-shared-tt="${f.dataset.sharedTt}"]`, value: f.value, pos: f.selectionStart }
       : null;
+    const holder = f && f.closest('#panel, #overlay') ? '#' + f.closest('#panel, #overlay').id : '#view';
+    renderChrome(r);
     try {
       view.innerHTML = renderView(r);
     } catch (err) {
@@ -132,13 +247,39 @@ function render({ transition = false } = {}) {
       console.error(err);
       view.innerHTML = `<div class="empty">${icon('alert', 'empty-ic')}<h3>Cet écran n'a pas pu s'afficher</h3><p>${esc(err.message)}</p><button class="btn" data-action="go" data-route="aujourdhui">Revenir à Aujourd'hui</button></div>`;
     }
+    const sameRoute = (r.name + '/' + (r.arg || '') + '/' + (r.arg2 || '')) === lastRouteKey;
+    if (sameRoute) document.querySelectorAll('[data-scroll]').forEach((el) => { if (scrolls[el.dataset.scroll] != null) el.scrollTop = scrolls[el.dataset.scroll]; });
     if (keep) {
-      const el = view.querySelector(keep.sel);
+      const el = document.querySelector(holder).querySelector(keep.sel);
       if (el) { el.value = keep.value; el.focus(); try { el.setSelectionRange(keep.pos, keep.pos); } catch { /* type sans curseur */ } }
     }
   };
   const key = r.name + '/' + (r.arg || '') + '/' + (r.arg2 || '');
   const changed = key !== lastRouteKey;
+  if (desk()) {
+    doRender();
+    lastRouteKey = key;
+    const i = DESK_TABS.findIndex(([k]) => k === deskTab(r.name));
+    const tabChanged = i !== lastTabIndex;
+    moveInk(tabChanged && lastTabIndex !== -1);
+    if (changed && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const view = $('#view');
+      view.classList.remove('enter', 'from-left', 'from-right');
+      void view.offsetWidth;
+      view.classList.add('enter', i < lastTabIndex ? 'from-left' : 'from-right');
+      clearTimeout(render.enterTimer);
+      render.enterTimer = setTimeout(() => view.classList.remove('enter', 'from-left', 'from-right'), 1400);
+      if (tabChanged && lastTabIndex !== -1) {
+        const w = $('#dwipe');
+        w.classList.remove('go', 'back');
+        void w.offsetWidth;
+        w.classList.add('go', i < lastTabIndex ? 'back' : 'fwd');
+      }
+    }
+    lastTabIndex = i;
+    if (changed && r.name === 'agenda') scrollCalendar();
+    return;
+  }
   lastRouteKey = key;
   if (transition && changed && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     document.startViewTransition(doRender).finished.then(() => { if (r.name === 'agenda') scrollCalendar(); });
@@ -186,11 +327,16 @@ const handlers = {
   ...extrasHandlers,
   ...briefingHandlers,
   ...mailTasksHandlers,
+  ...lifeHandlers,
+  ...secureHandlers,
   'quick-add': () => {
     const r = route();
     openQuickAdd(r.name === 'projet' ? { projectId: r.arg } : r.name === 'idees' ? { mode: 'idee' } : {});
   },
   'close-sheet': () => closeSheet(),
+  'toggle-assistant': () => togglePanel(),
+  'open-search': () => openSearch(),
+  'close-search': () => closeSearch(),
   'toggle-task': (el) => completeWithAnimation(el.dataset.id),
   'open-task': (el) => openTask(el.dataset.id),
   'open-project': (el) => { location.hash = `#/projet/${el.dataset.id}`; },
@@ -325,6 +471,16 @@ function onSubmit(e) {
     createTask(parsed, { projectId: parsed.projectId ?? form.dataset.id });
     form.title.value = '';
     setTimeout(() => document.querySelector('[data-form="project-add"] input')?.focus(), 0);
+  } else if (form.matches('[data-form="task-add"]')) {
+    e.preventDefault();
+    const text = form.title.value.trim();
+    if (!text) return;
+    const parsed = parseQuick(text, state.projects);
+    const auto = parsed.projectId ? null : suggestProject(parsed.title)?.projectId ?? null;
+    createTask(parsed, { projectId: parsed.projectId ?? auto, auto });
+    form.title.value = '';
+    toast(auto ? `Tâche ajoutée dans ${state.projects.find((p) => p.id === auto)?.name || 'un projet'}` : 'Tâche ajoutée');
+    setTimeout(() => document.querySelector('[data-form="task-add"] input')?.focus(), 0);
   } else if (form.matches('[data-form="idea"]')) {
     e.preventDefault();
     if (!form.text.value.trim()) return;
@@ -338,15 +494,32 @@ function onSubmit(e) {
 }
 
 function onKey(e) {
+  if (isLocked()) return;
   if (e.target.matches('textarea[name="q"]') && e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
     e.target.form.requestSubmit();
     return;
   }
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K') && !$('#sheet').open) {
+    e.preventDefault();
+    if (desk()) { if (ui.search) closeSearch(); else openSearch(); } else location.hash = '#/recherche';
+    return;
+  }
+  if (e.key === 'Escape' && desk() && !$('#sheet').open) {
+    if (ui.search) { e.preventDefault(); closeSearch(); return; }
+    if (ui.panel && e.target.closest('#panel')) { e.preventDefault(); togglePanel(false); return; }
+  }
   if (e.target.matches('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return;
-  if ($('#sheet').open) return;
+  if ($('#sheet').open || ui.search) return;
   if (e.key === 'n' || e.key === 'N' || e.key === '+') { e.preventDefault(); handlers['quick-add'](); }
-  if (e.key === '/') { e.preventDefault(); location.hash = '#/recherche'; setTimeout(() => $('[data-search]')?.focus(), 50); }
+  if (e.key === '/') {
+    e.preventDefault();
+    if (desk()) openSearch(); else { location.hash = '#/recherche'; setTimeout(() => $('[data-search]')?.focus(), 50); }
+  }
+  if (desk() && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.target.closest('#panel')) {
+    e.preventDefault();
+    stepView(e.key === 'ArrowRight' ? 1 : -1);
+  }
 }
 
 // Récupère les mails puis, si tu l'as autorisé, cherche des tâches dans les nouveaux.
@@ -361,6 +534,7 @@ async function start() {
   await initStore();
   rollDailyTasks();
   initSheets();
+  initDesk();
   setMailsTop(proposalsCard);
 
   document.addEventListener('click', onClick);
@@ -368,7 +542,10 @@ async function start() {
   document.addEventListener('input', onInput);
   document.addEventListener('submit', onSubmit);
   document.addEventListener('keydown', onKey);
-  window.addEventListener('hashchange', () => render({ transition: true }));
+  window.addEventListener('hashchange', () => { if (desk() && ui.search) ui.search = false; render({ transition: true }); });
+  window.addEventListener('wheel', onWheel, { passive: false });
+  window.addEventListener('resize', () => { if (desk()) moveInk(false); });
+  $('#overlay').addEventListener('click', (e) => { if (e.target.id === 'overlay') closeSearch(); });
   window.addEventListener('pagehide', () => flush());
   matchMedia('(min-width: 900px)').addEventListener('change', () => render());
   document.addEventListener('visibilitychange', () => {
@@ -379,6 +556,8 @@ async function start() {
   subscribe(() => { render(); updateBadge(); });
   render();
   document.body.classList.add('ready');
+  initLock();
+  if (!isLocked()) setTimeout(maybeWelcome, 400);
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});

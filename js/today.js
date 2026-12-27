@@ -9,6 +9,8 @@ import { inactiveBlock, followupsBlock } from './extras.js';
 import { importantMails, mailCard } from './mail.js';
 import { briefingCard } from './briefing.js';
 import { proposalsCard } from './mailtasks.js';
+import { mobileTop } from './desk.js';
+import { notStartedCard } from './life.js';
 
 function eventsBlock(today) {
   const events = eventsOn(today);
@@ -71,14 +73,8 @@ export function todayView() {
   }
 
   return `
-  <div class="hero">
-    <div>
-      <p class="eyebrow">${esc(cap(fmt(today, { weekday: 'long', day: 'numeric', month: 'long' })))}</p>
-      <h1>${hello}${name}</h1>
-      <p class="sub">${total ? `${done} sur ${total} tâche${total > 1 ? 's' : ''} terminée${total > 1 ? 's' : ''} aujourd'hui` : 'Ta journée est libre pour l\'instant.'}</p>
-    </div>
-    ${ring(done, total)}
-  </div>
+  ${mobileTop()}
+  ${notStartedCard()}
   ${briefingCard()}
   ${proposalsCard()}
   ${needReview ? `<a class="card nudge" href="#/revue">${icon('check')}<div><strong>C'est le moment de ta revue de la semaine</strong><p>5 minutes pour faire le point sur le retard, les blocages et les relances.</p></div>${icon('next')}</a>` : ''}
