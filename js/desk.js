@@ -59,7 +59,7 @@ function heroCard(today) {
   const briefingOn = state.shared.prefs.briefing && Boolean(appPassword());
   const b = state.briefing;
   if (briefingOn && b.date === today && b.text) {
-    return `<section class="d-hero d-card"><p class="d-eyebrow">${icon('sparkles')}Ton résumé du matin<button class="icon-btn small" data-action="briefing-refresh" aria-label="Refaire le résumé">${icon('repeat')}</button></p><div class="d-hero-body">${formatAnswer(b.text)}</div>${shapes()}</section>`;
+    return `<section class="d-hero d-card"><p class="d-eyebrow">${icon('sparkles')}Ton résumé du matin<button class="icon-btn small" data-action="briefing-refresh" aria-label="Refaire le résumé">${icon('repeat')}</button></p><div class="d-hero-body" data-scroll="hero">${formatAnswer(b.text)}</div>${shapes()}</section>`;
   }
   if (briefingOn && b.loading) {
     return `<section class="d-hero d-card"><p class="d-eyebrow">${icon('sparkles')}Ton résumé du matin arrive…</p><div class="skeleton"><i></i><i></i><i></i></div>${shapes()}</section>`;

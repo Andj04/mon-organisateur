@@ -1,5 +1,5 @@
 // Service worker : fonctionnement hors ligne, notifications et réveil périodique.
-const VERSION = 'v2.6.0';
+const VERSION = 'v2.6.1';
 const CACHE = 'mon-organisateur-' + VERSION;
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',

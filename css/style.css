@@ -1214,3 +1214,28 @@ button.card.nudge { width: 100%; text-align: left; }
 .welcome-hero .hero-shapes i:nth-child(2) { right: 30px; bottom: 22px; width: 28px; height: 28px; border-radius: 8px; border: 5px solid #fff; animation: spin 14s linear infinite; }
 .welcome-hero .hero-shapes i:nth-child(3) { display: none; }
 .w-google { height: 50px; border-radius: 99px; border: 1.5px solid var(--text); background: var(--surface); font-weight: 700; }
+
+/* Mise à jour d'un écran déjà affiché : pas d'animation d'arrivée rejouée */
+.view.static .group, .view.static .empty, .view.static .project-card, .view.static .nudge, .view.static .ag-day,
+.view.static .mail, .view.static .tile, .view.static .briefing, .view.static .bubble, .view.static .chat-actions,
+.view.static .pchip, .view.static .goal, .view.static .h-row, .view.static .vcard, .view.static .d-bar i,
+.view.static .bal-bar i, .view.static .d-barcol i, .view.static .card { animation: none !important; }
+
+@media (min-width: 900px) {
+  /* Résumé du matin : le texte défile dans la carte au lieu d'en sortir */
+  .d-hero:has(.d-hero-body) { display: flex; flex-direction: column; overflow: hidden; }
+  .d-hero-body { flex: 1; min-height: 0; overflow-y: auto; max-width: none; padding-right: 60px; padding-bottom: 14px;
+    scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .45) transparent;
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); }
+  .d-hero:has(.d-hero-body) .hero-shapes { opacity: .45; }
+  .d-hero .d-eyebrow .icon-btn { margin-left: auto; }
+
+  /* Indicateur de changement de vue à la molette */
+  .d-pull { position: fixed; left: 50%; bottom: 58px; z-index: 40; display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 99px;
+    background: var(--ink); color: var(--on-ink); font-size: 13px; font-weight: 600; box-shadow: var(--shadow-lg);
+    opacity: 0; transform: translate(-50%, 12px); pointer-events: none; transition: opacity .2s, transform .25s var(--ease); }
+  .d-pull.on { opacity: 1; transform: translate(-50%, 0); }
+  .d-pull b { width: 70px; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, .2); overflow: hidden; }
+  .d-pull i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--accent-mid); transform: scaleX(var(--p, 0)); transform-origin: left; transition: transform .12s linear; }
+  .d-pull[data-side="prev"] i { transform-origin: right; }
+}

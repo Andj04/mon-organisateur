@@ -86,7 +86,8 @@ function initDesk() {
   $('#deskfoot').innerHTML = `
     <span class="d-where"><i></i><span id="dwhere"></span></span>
     <span class="d-track"><i id="dtrack"></i></span>
-    <span class="d-hint">Molette ou flèches ← → pour changer de vue</span>
+    <span class="d-hint">Molette appuyée ou flèches ← → pour changer de vue</span>
+    <span class="d-pull" id="dpull" aria-hidden="true"><span></span><b><i></i></b></span>
     <button class="d-assist" data-action="toggle-assistant">${icon('sparkles')}Assistant</button>`;
 }
 
@@ -160,6 +161,19 @@ function togglePanel(force) {
 
 // Molette : fait défiler la liste survolée tant qu'elle peut défiler, sinon change de vue.
 const wheel = { acc: 0, lockUntil: 0, lastInner: 0, timer: 0 };
+const WHEEL_NEEDED = 420; // distance de molette à parcourir, en continu, pour changer de vue
+function wheelHint(dir, ratio) {
+  const el = $('#dpull');
+  if (!el) return;
+  if (!dir || ratio <= 0) { el.classList.remove('on'); return; }
+  const i = DESK_TABS.findIndex(([k]) => k === deskTab(route().name));
+  const next = DESK_TABS[(i < 0 ? 0 : i) + dir];
+  if (!next) { el.classList.remove('on'); return; }
+  el.dataset.side = dir > 0 ? 'next' : 'prev';
+  el.querySelector('span').textContent = (dir > 0 ? 'Continue vers ' : 'Retour vers ') + next[1];
+  el.style.setProperty('--p', Math.min(1, ratio).toFixed(3));
+  el.classList.add('on');
+}
 function canScroll(el, dy, horizontal) {
   for (; el && el !== document.body; el = el.parentElement) {
     const cs = getComputedStyle(el);
@@ -184,12 +198,17 @@ function onWheel(e) {
   if (now < wheel.lockUntil) { wheel.lockUntil = now + 220; return; }
   if (now - wheel.lastInner < 450) return;
   clearTimeout(wheel.timer);
-  wheel.timer = setTimeout(() => { wheel.acc = 0; }, 220);
-  wheel.acc += d;
-  if (Math.abs(wheel.acc) >= 60) {
-    stepView(wheel.acc > 0 ? 1 : -1);
+  // Une pause de plus d'une demi-seconde, et il faut recommencer depuis zéro.
+  wheel.timer = setTimeout(() => { wheel.acc = 0; wheelHint(0, 0); }, 500);
+  if (wheel.acc && Math.sign(d) !== Math.sign(wheel.acc)) wheel.acc = 0; // changement de sens
+  wheel.acc += Math.max(-120, Math.min(120, d)); // un cran très rapide ne compte pas plus qu'un cran normal
+  const dir = wheel.acc > 0 ? 1 : -1;
+  wheelHint(dir, Math.abs(wheel.acc) / WHEEL_NEEDED);
+  if (Math.abs(wheel.acc) >= WHEEL_NEEDED) {
     wheel.acc = 0;
-    wheel.lockUntil = now + 650;
+    wheelHint(0, 0);
+    stepView(dir);
+    wheel.lockUntil = now + 900;
   }
 }
 
@@ -241,13 +260,20 @@ function render({ transition = false } = {}) {
     const holder = f && f.closest('#panel, #overlay') ? '#' + f.closest('#panel, #overlay').id : '#view';
     renderChrome(r);
     try {
-      view.innerHTML = renderView(r);
+      const html = renderView(r);
+      // Même écran, même contenu (synchro, sauvegarde…) : on ne touche à rien, donc rien ne clignote.
+      if (html === render.lastHtml && view.innerHTML) return;
+      render.lastHtml = html;
+      view.innerHTML = html;
     } catch (err) {
+      render.lastHtml = '';
       // Un écran en erreur ne doit pas bloquer le reste (synchro, sauvegarde).
       console.error(err);
       view.innerHTML = `<div class="empty">${icon('alert', 'empty-ic')}<h3>Cet écran n'a pas pu s'afficher</h3><p>${esc(err.message)}</p><button class="btn" data-action="go" data-route="aujourdhui">Revenir à Aujourd'hui</button></div>`;
     }
     const sameRoute = (r.name + '/' + (r.arg || '') + '/' + (r.arg2 || '')) === lastRouteKey;
+    // Mise à jour du même écran : le contenu change sans rejouer les animations d'arrivée.
+    view.classList.toggle('static', sameRoute);
     if (sameRoute) document.querySelectorAll('[data-scroll]').forEach((el) => { if (scrolls[el.dataset.scroll] != null) el.scrollTop = scrolls[el.dataset.scroll]; });
     if (keep) {
       const el = document.querySelector(holder).querySelector(keep.sel);
