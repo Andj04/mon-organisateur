@@ -24,6 +24,7 @@ globalThis.fetch = async (url, opts = {}) => {
   tried.push(model);
   bodies.push({ model, body: JSON.parse(opts.body) });
   if (b0(model).hang) return new Promise((_, rej) => opts.signal.addEventListener('abort', () => rej(Object.assign(new Error('abort'), { name: 'AbortError' }))));
+  if (b0(model).busyOnce && !b0(model).seen) { behaviour[model].seen = true; return new Response(JSON.stringify({ error: { message: 'This model is currently experiencing high demand.' } }), { status: 503 }); }
   if (b0(model).rejectThinking && JSON.parse(opts.body).generationConfig?.thinkingConfig) return new Response(JSON.stringify({ error: { message: 'thinking_level is not supported' } }), { status: 400 });
   const b = behaviour[model] || { status: 404, message: 'no longer available' };
   if (b.status === 200) return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'réponse de ' + model }] } }] }));
@@ -77,4 +78,18 @@ test('PDF : réflexion minimale d\'abord, puis courte si refusée', async () => 
   await handler({ method: 'POST', headers: { 'x-app-password': 'secret' }, body: { kind: 'timetable', pdf: 'QUJD', today: '2026-11-08', year: '2026/2027' } }, res);
   assert.equal(out.code, 200);
   assert.deepEqual(bodies[0].body.generationConfig.thinkingConfig, { thinkingLevel: 'minimal' });
+});
+
+test('modèle surchargé : un second essai sur le même modèle, puis message clair si tous le sont', async () => {
+  behaviour = { 'gemini-3.5-flash': { status: 200, busyOnce: true } };
+  tried.length = 0;
+  let out = await call();
+  assert.equal(out.code, 200);
+  assert.deepEqual(tried, ['gemini-3.5-flash', 'gemini-3.5-flash']);
+
+  behaviour = Object.fromEntries(['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash']
+    .map((m) => [m, { status: 503, message: 'This model is currently experiencing high demand.' }]));
+  out = await call();
+  assert.equal(out.code, 503);
+  assert.match(out.body.error, /surchargés/);
 });

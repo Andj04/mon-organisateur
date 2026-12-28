@@ -30,14 +30,18 @@ export async function callAssistantApi(payload) {
   const password = appPassword();
   if (!password) throw new Error('Saisis d\'abord le mot de passe de l\'assistant dans Réglages.');
   let res;
-  try {
-    res = await fetch('api/gemini', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-app-password': password },
-      body: JSON.stringify(payload),
-    });
-  } catch {
-    throw new Error('Pas de connexion internet.');
+  // Une coupure réseau passagère : un second essai après une courte pause.
+  for (let i = 0; i < 2 && !res; i++) {
+    try {
+      res = await fetch('api/gemini', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-app-password': password },
+        body: JSON.stringify(payload),
+      });
+    } catch {
+      if (i === 1 || !navigator.onLine) throw new Error(navigator.onLine ? 'La connexion avec le serveur de l\'appli a été coupée. Vérifie ton réseau puis réessaie.' : 'Pas de connexion internet.');
+      await new Promise((ok) => setTimeout(ok, 1500));
+    }
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -344,7 +348,7 @@ export function assistantView() {
     ${messages.length ? '' : `
       <div class="chat-hello">${icon('sparkles', 'empty-ic')}<h3>Pose-moi une question</h3>
       <p>Je connais tes projets, tâches, objectifs, habitudes, idées, relances et ton agenda. Je peux ajouter, déplacer, cocher ou supprimer des tâches et des événements, créer projets, objectifs et habitudes, et planifier ta journée. Tout s'annule d'un clic.${state.shared.prefs.mailConsent ? ' Je vois aussi l\'expéditeur et l\'objet de tes mails récents.' : ' Je ne lis pas tes mails (tu peux l\'autoriser dans Réglages).'}</p></div>`}
-    ${messages.map((m, i) => `<div class="bubble ${m.role}">${m.role === 'assistant' ? formatAnswer(m.text) : `<p>${esc(m.text)}</p>`}</div>${actionCards(m, chat?.id, i)}`).join('')}
+    ${messages.map((m, i) => `<div class="bubble ${m.role}">${m.role === 'assistant' ? formatAnswer(m.text) : `<p>${esc(m.text)}</p>`}</div>${actionCards(m, chat?.id, i)}${m.error && i === messages.length - 1 && !pending ? `<button class="btn small chat-retry" data-action="chat-retry">${icon('repeat')}Réessayer</button>` : ''}`).join('')}
     ${pending ? '<div class="bubble assistant typing"><i></i><i></i><i></i></div>' : ''}
   </div>
   <div class="chat-suggestions chips scroll-x">${state.shared.prefs.mailConsent && state.accounts.length ? `<button class="chip on" data-action="analyze-mails">${icon('mail')}Trouver des tâches dans mes mails</button>` : ''}${SUGGESTIONS.map((s) => `<button class="chip" data-action="chat-suggest">${esc(s)}</button>`).join('')}</div>
@@ -380,9 +384,9 @@ function addMessage(msg) {
   });
 }
 
-async function ask(question) {
+async function ask(question, { retry = false } = {}) {
   if (!question.trim() || pending) return;
-  addMessage({ role: 'user', text: question.trim() });
+  if (!retry) addMessage({ role: 'user', text: question.trim() });
   pending = true;
   update(() => {}, { silent: true });
   try {
@@ -394,7 +398,7 @@ async function ask(question) {
     const text = reply || (done.length ? 'C\'est fait.' : 'Je n\'ai pas de réponse.');
     addMessage({ role: 'assistant', text, ...(done.length ? { actions: done } : {}) });
   } catch (e) {
-    addMessage({ role: 'assistant', text: `⚠️ ${e.message}`, error: true });
+    addMessage({ role: 'assistant', text: `⚠️ ${e.message}`, error: true, retry: true });
   } finally {
     pending = false;
     update(() => {}, { silent: true });
@@ -413,6 +417,15 @@ function markUndone(chatId, msgIndex, indexes) {
 
 export const assistantHandlers = {
   'chat-suggest': (el) => ask(el.textContent),
+  // Relance la dernière question sans la retaper : le message d'erreur est retiré.
+  'chat-retry': () => {
+    const msgs = currentMessages();
+    const last = msgs[msgs.length - 1];
+    const question = [...msgs].reverse().find((m) => m.role === 'user');
+    if (!last?.error || !question || pending) return;
+    update((s) => { const c = s.chats.find((x) => x.id === currentId); if (c && c.messages[c.messages.length - 1]?.error) { c.messages.pop(); c.updatedAt = Date.now(); } }, { silent: true });
+    ask(question.text, { retry: true });
+  },
   'chat-new': () => { setCurrent(null); update(() => {}, { silent: true }); },
   'chat-history': () => openHistory(),
   'chat-undo': (el) => {

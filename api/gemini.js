@@ -7,7 +7,7 @@ export const config = { maxDuration: 300 };
 // la liste des modèles réellement disponibles pour ta clé.
 const FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash'];
 const MAX_BODY = 4 * 1024 * 1024;
-const MAX_TRIES = 5;
+const MAX_TRIES = 8;
 
 let discovered = null; // { at, list }
 let lastGood = null; // dernier modèle qui a fonctionné, essayé en premier
@@ -92,6 +92,10 @@ const SLOW_MESSAGE = {
   timetable: 'Gemini met trop de temps à lire ce PDF en ce moment. Réessaie dans quelques minutes, ou importe l\'Excel du semestre (lu directement sur ton appareil).',
 };
 
+const BUSY_WAIT_MS = 2500;
+const isBusy = (r) => Boolean(r && !r.timeout && !r.res.ok && (r.res.status === 503 || r.res.status === 500
+  || /high demand|overloaded|unavailable|try again later/i.test(r.data.error?.message || '')));
+
 async function callGemini(key, body, kind = 'chat') {
   const { attemptMs, budgetMs, levels } = LIMITS[kind] || LIMITS.chat;
   const started = Date.now();
@@ -101,11 +105,19 @@ async function callGemini(key, body, kind = 'chat') {
     // Plus assez de temps pour un essai complet : on s'arrête avant que Vercel coupe.
     if (left < Math.min(attemptMs, 30000)) break;
     let r;
-    for (const level of [...levels, null]) {
-      r = await attempt(key, model, body, level, Math.min(attemptMs, left));
-      // Niveau de réflexion refusé par ce modèle : on essaie le suivant.
-      const rejected = !r.timeout && !r.res.ok && r.thinking && r.res.status === 400 && /think/i.test(r.data.error?.message || '');
-      if (!rejected) break;
+    for (let round = 0; round < 2; round++) {
+      for (const level of [...levels, null]) {
+        r = await attempt(key, model, body, level, Math.min(attemptMs, budgetMs - (Date.now() - started)));
+        // Niveau de réflexion refusé par ce modèle : on essaie le suivant.
+        const rejected = !r.timeout && !r.res.ok && r.thinking && r.res.status === 400 && /think/i.test(r.data.error?.message || '');
+        if (!rejected) break;
+      }
+      // Modèle surchargé : Google conseille de réessayer. Une seconde fois après une courte pause, si le temps le permet.
+      if (round === 0 && isBusy(r) && budgetMs - (Date.now() - started) > Math.min(attemptMs, 30000) + BUSY_WAIT_MS) {
+        await new Promise((ok) => setTimeout(ok, BUSY_WAIT_MS));
+        continue;
+      }
+      break;
     }
     if (r.timeout) {
       failures.push({ model, status: 504, message: 'trop long' });
@@ -125,6 +137,10 @@ async function callGemini(key, body, kind = 'chat') {
   const quota = failures.find((f) => f.status === 429);
   if (quota) return { ok: false, status: 429, message: quota.message };
   const real = failures.filter((f) => f.status !== 504);
+  // Tous les modèles surchargés (ou lents) : message clair en français.
+  if (real.length && real.every((f) => f.status === 503 || f.status === 500 || /high demand|overloaded|unavailable/i.test(f.message))) {
+    return { ok: false, status: 503, message: `Les serveurs gratuits de Gemini sont surchargés en ce moment (${failures.length} modèles essayés). C'est en général temporaire : réessaie dans quelques minutes.` };
+  }
   // Uniquement des lenteurs (ou rien d'essayé) : message clair.
   if (!real.length) return { ok: false, status: 504, message: SLOW_MESSAGE[kind] || SLOW_MESSAGE.chat };
   const last = real[real.length - 1];
@@ -174,7 +190,7 @@ export default async function handler(req, res) {
     const out = await callGemini(key, body, input.kind === 'timetable' ? 'timetable' : 'chat');
     if (out.ok) return res.status(200).json({ text: out.text, model: out.model });
     if (out.status === 429) return res.status(429).json({ error: 'Quota gratuit de Gemini atteint pour le moment. Réessaie plus tard.' });
-    if (out.status === 504) return res.status(504).json({ error: out.message });
+    if (out.status === 504 || out.status === 503) return res.status(out.status).json({ error: out.message });
     return res.status(502).json({ error: `Gemini a répondu : ${out.message}` });
   } catch {
     return res.status(502).json({ error: 'Impossible de joindre Gemini.' });
