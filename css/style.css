@@ -1239,3 +1239,11 @@ button.card.nudge { width: 100%; text-align: left; }
   .d-pull i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--accent-mid); transform: scaleX(var(--p, 0)); transform-origin: left; transition: transform .12s linear; }
   .d-pull[data-side="prev"] i { transform-origin: right; }
 }
+
+/* Historique de l'assistant */
+.hist-search { width: 100%; height: 42px; margin: 10px 0 12px; padding: 0 16px; border-radius: 99px; border: 1.5px solid var(--border); background: var(--surface-2); font: inherit; outline: none; }
+.hist-search:focus { border-color: var(--accent); background: var(--surface); }
+.chat-list .row-item .icon-btn { flex: none; }
+.chat-list .row-item .icon-btn[data-chat-pin] { opacity: .45; }
+.chat-list .row-item [data-chat-pin]:hover { opacity: 1; }
+.chat-actions > .btn { justify-self: start; }

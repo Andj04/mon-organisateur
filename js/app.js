@@ -3,7 +3,7 @@ import { state, initStore, subscribe, update, replaceState, resetState, flush, l
 import { icon } from './icons.js';
 import { esc } from './text.js';
 import { todayISO } from './dates.js';
-import { tasksView, projectsView, projectView, inboxView, projectDot } from './views.js';
+import { tasksView, projectsView, projectView, inboxView, projectDot, projectOld } from './views.js';
 import { todayView } from './today.js';
 import { settingsView } from './settings.js';
 import { calendarView, calendarHandlers, scrollCalendar, openEvent } from './calendar.js';
@@ -27,7 +27,7 @@ import { secureHandlers, initLock, maybeWelcome, isLocked } from './secure.js';
 import { lifeHandlers, goalsList, balanceCard, visionBoard, visionFooter, habitsTable, habitsToday } from './life.js';
 
 const $ = (sel) => document.querySelector(sel);
-const filter = { status: 'open', project: 'all' };
+const filter = { status: 'open', project: 'all', old: false };
 
 // ---------- Thème (préférence propre à chaque appareil) ----------
 const getTheme = () => local.get('theme', 'auto');
@@ -371,7 +371,11 @@ const handlers = {
   'edit-project': (el) => openProjectEditor(el.dataset.id),
   'import-edt': () => openTimetableImport(),
   go: (el) => { location.hash = `#/${el.dataset.route}`; },
-  'filter-status': (el) => { filter.status = el.dataset.key; render(); },
+  'filter-status': (el) => { filter.status = el.dataset.key; filter.old = false; render(); },
+  'toggle-old': (el) => {
+    if (el.dataset.id) { if (projectOld.has(el.dataset.id)) projectOld.delete(el.dataset.id); else projectOld.add(el.dataset.id); } else filter.old = !filter.old;
+    render();
+  },
   'filter-project': (el) => { filter.project = el.dataset.key; render(); },
   'set-theme': (el) => { local.set('theme', el.dataset.key); applyTheme(el.dataset.key); render(); },
   'test-notif': () => testNotification(),

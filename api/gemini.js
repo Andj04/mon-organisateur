@@ -158,9 +158,9 @@ export default async function handler(req, res) {
       generationConfig: { temperature: 0, responseMimeType: 'application/json' },
     };
   } else if (input.kind === 'chat') {
-    const messages = Array.isArray(input.messages) ? input.messages.slice(-12) : [];
+    const messages = Array.isArray(input.messages) ? input.messages.slice(-30) : [];
     body = {
-      system_instruction: { parts: [{ text: String(input.system || '').slice(0, 60000) }] },
+      system_instruction: { parts: [{ text: String(input.system || '').slice(0, 150000) }] },
       contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.text).slice(0, 4000) }] })),
       generationConfig: input.json
         ? { temperature: 0.2, responseMimeType: 'application/json' }

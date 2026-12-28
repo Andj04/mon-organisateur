@@ -4,7 +4,7 @@ import { state, appPassword } from './store.js';
 import { esc } from './text.js';
 import { icon } from './icons.js';
 import { todayISO, addDays, fmt, cap, dueLabel, timeAgo, weekday, nowTime } from './dates.js';
-import { activeProjects, openTasks, doneToday, sortTasks, eventsOn, dueFollowups, inactiveProjects, getProject } from './actions.js';
+import { activeProjects, openTasks, dayProgress, projectProgress, sortTasks, eventsOn, dueFollowups, inactiveProjects, getProject } from './actions.js';
 import { taskRow, empty, projectDot, tasksView, projectView, inboxView } from './views.js';
 import { calendarView } from './calendar.js';
 import { mailsView } from './mail.js';
@@ -41,10 +41,7 @@ const head = (title, { sub = '', right = '' } = {}) => `
 const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`;
 const mondayOf = (iso) => addDays(iso, -((weekday(iso) + 6) % 7));
 
-function projectStats(p) {
-  const ts = state.tasks.filter((t) => t.projectId === p.id);
-  return { done: ts.filter((t) => t.done).length, total: ts.length };
-}
+const projectStats = (p) => projectProgress(p.id);
 
 // ---------- Accueil ----------
 function heroCard(today) {
@@ -100,8 +97,7 @@ export function mobileTop() {
   const open = sortTasks(openTasks());
   const late = open.filter((t) => t.due && t.due < today);
   const now = open.filter((t) => t.due === today);
-  const doneN = doneToday().length;
-  const total = doneN + now.length + late.length;
+  const { done: doneN, total } = dayProgress();
   const { priority, pct } = focusParts(open, late, now, doneN, total);
   const hello = new Date().getHours() >= 18 ? 'Bonsoir' : 'Bonjour';
   const initial = (state.shared.name || '').trim().charAt(0).toUpperCase();
@@ -120,8 +116,7 @@ function homeView() {
   const open = sortTasks(openTasks());
   const late = open.filter((t) => t.due && t.due < today);
   const now = open.filter((t) => t.due === today);
-  const doneN = doneToday().length;
-  const total = doneN + now.length + late.length;
+  const { done: doneN, total } = dayProgress();
   const events = eventsOn(today);
   const hello = new Date().getHours() >= 18 ? 'Bonsoir' : 'Bonjour';
   const name = state.shared.name ? ' ' + esc(state.shared.name) : '';
@@ -160,7 +155,7 @@ function homeView() {
     const { done, total: n } = projectStats(p);
     const days = inactiveIds.get(p.id);
     return `<button class="d-proj ${days ? 'is-late' : ''}" data-action="open-project" data-id="${p.id}">
-      <span class="d-proj-top">${projectDot(p)}<strong>${esc(p.name)}</strong><small>${done} sur ${n}</small></span>
+      <span class="d-proj-top">${projectDot(p)}<strong>${esc(p.name)}</strong><small title="Terminées ces 7 derniers jours, sur tâches à faire et terminées récemment">${done} sur ${n}</small></span>
       <span class="d-bar"><i style="--w:${n ? (done / n) * 100 : 0}%"></i></span>
       ${days ? `<small class="d-late">Rien depuis ${days} jours</small>` : ''}
     </button>`;
@@ -241,7 +236,7 @@ function projectsDesk(r) {
     const open = total - done;
     const days = inactive.get(p.id);
     return `<a class="d-pitem ${selected === p.id ? 'on' : ''} ${days ? 'is-late' : ''}" href="#/projet/${p.id}">
-      <span class="d-proj-top">${projectDot(p)}<strong>${esc(p.name)}</strong><small>${done} sur ${total}</small></span>
+      <span class="d-proj-top">${projectDot(p)}<strong>${esc(p.name)}</strong><small title="Terminées ces 7 derniers jours, sur tâches à faire et terminées récemment">${done} sur ${total}</small></span>
       <span class="d-bar"><i style="--w:${total ? (done / total) * 100 : 0}%"></i></span>
       <small class="${days ? 'd-late' : ''}">${days ? `Rien depuis ${days} jours` : `${plural(open, 'tâche')} à faire · activité ${esc(timeAgo(p.lastActivity))}`}</small>
     </a>`;

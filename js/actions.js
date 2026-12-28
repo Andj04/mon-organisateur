@@ -159,7 +159,8 @@ export function completeTask(id) {
     const t = findTask(s, id);
     if (!t) return;
     const today = todayISO();
-    s.log.push({ taskId: t.id, projectId: t.projectId, title: t.title, at: Date.now() });
+    // La date prévue est gardée : la progression du jour ne compte que ce qui était prévu aujourd'hui ou avant.
+    s.log.push({ taskId: t.id, projectId: t.projectId, title: t.title, at: Date.now(), due: t.due || null });
     if (s.log.length > 2000) s.log = s.log.slice(-2000);
     if (t.recurrence) {
       next = nextDue(t, today);
@@ -182,6 +183,10 @@ export function reopenTask(id) {
     if (!t) return;
     t.done = false;
     t.doneAt = null;
+    // Une tâche décochée ne compte plus dans la progression du jour.
+    const start = new Date(); start.setHours(0, 0, 0, 0);
+    const i = s.log.findLastIndex((l) => l.taskId === id && l.at >= start.getTime());
+    if (i >= 0) s.log.splice(i, 1);
     touch(s, t.projectId);
   });
 }
@@ -320,6 +325,35 @@ export const dueFollowups = () => {
 
 // ---- Sélections ----
 export const openTasks = () => state.tasks.filter((t) => !t.done);
+export const RECENT_DAYS = 7; // les tâches terminées depuis plus longtemps sortent des compteurs
+export const recentlyDone = (t, now = Date.now()) => t.done && (t.doneAt || 0) >= now - RECENT_DAYS * 86400000;
+
+// Progression du jour : seulement les tâches prévues aujourd'hui ou en retard.
+// Terminées : celles cochées aujourd'hui dont la date prévue était aujourd'hui ou avant.
+export function dayProgressIn(tasks, log, today, startOfDay) {
+  const todayLog = log.filter((l) => l.at >= startOfDay);
+  const byId = new Map(tasks.map((t) => [t.id, t]));
+  const done = todayLog.filter((l) => {
+    if ('due' in l) return Boolean(l.due) && l.due <= today;
+    const t = byId.get(l.taskId); // ancienne entrée, sans date gardée
+    return Boolean(t && (t.recurrence || (t.due && t.due <= today)));
+  });
+  const doneN = new Set(done.map((l) => l.taskId)).size;
+  const left = tasks.filter((t) => !t.done && t.due && t.due <= today).length;
+  return { done: doneN, total: doneN + left };
+}
+export function dayProgress() {
+  const start = new Date(); start.setHours(0, 0, 0, 0);
+  return dayProgressIn(state.tasks, state.log, todayISO(), start.getTime());
+}
+
+// Avancement d'un projet : tâches à faire + tâches terminées ces 7 derniers jours.
+export function projectProgress(projectId, tasks = state.tasks, now = Date.now()) {
+  const ts = tasks.filter((t) => t.projectId === projectId);
+  const done = ts.filter((t) => recentlyDone(t, now)).length;
+  return { done, total: done + ts.filter((t) => !t.done).length };
+}
+
 export const doneToday = () => {
   const start = new Date();
   start.setHours(0, 0, 0, 0);

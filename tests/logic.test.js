@@ -109,7 +109,7 @@ test('fusion : conversations, comptes mail et coffre', () => {
     vault: { appPassword: 'nouveau', refresh: { drive: 'r2' }, updatedAt: 9 },
   };
   const m = mergeData(a, b);
-  assert.equal(m.chats.length, 10);
+  assert.equal(m.chats.length, 13); // jusqu'à 100 conversations gardées
   assert.equal(m.chats[0].id, 'b4');
   assert.equal(m.accounts.length, 1);
   assert.equal(m.vault.appPassword, 'nouveau');

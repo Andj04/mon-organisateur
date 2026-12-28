@@ -2,7 +2,7 @@
 // Pour chaque élément, la version modifiée le plus récemment l'emporte ; une suppression l'emporte
 // sur toute modification plus ancienne.
 const LISTS = ['projects', 'tasks', 'events', 'ideas', 'followups', 'chats', 'accounts', 'goals', 'vision', 'habits'];
-const MAX_CHATS = 10;
+const MAX_CHATS = 100; // plus toutes les conversations épinglées
 const TOMBSTONE_DAYS = 90;
 
 const stamp = (x) => x.updatedAt || x.lastActivity || x.createdAt || 0;
@@ -43,7 +43,27 @@ export function mergeData(a, b) {
     return { ...h, log };
   });
 
-  out.chats = out.chats.sort((x, y) => stamp(y) - stamp(x)).slice(0, MAX_CHATS);
+  // Conversations : une même conversation continuée sur deux appareils garde les messages des deux.
+  const chatsA = new Map((a.chats || []).map((c) => [c.id, c]));
+  const chatsB = new Map((b.chats || []).map((c) => [c.id, c]));
+  out.chats = out.chats.map((c) => {
+    const ca = chatsA.get(c.id);
+    const cb = chatsB.get(c.id);
+    if (!ca || !cb) return c;
+    const key = (m) => m.id || `${m.role}|${m.at || ''}|${m.text}`;
+    const byKey = new Map();
+    for (const m of [...ca.messages, ...cb.messages]) {
+      const k = key(m);
+      const cur = byKey.get(k);
+      // Pour un même message, garde la version où des actions ont été annulées.
+      if (!cur || (m.actions || []).filter((x) => x.undone).length > (cur.actions || []).filter((x) => x.undone).length) byKey.set(k, m);
+    }
+    const messages = [...byKey.values()].map((m, i) => [m, i]).sort(([x, i], [y, j]) => (x.at && y.at ? x.at - y.at : i - j)).map(([m]) => m);
+    return { ...c, messages };
+  });
+  const sortedChats = out.chats.sort((x, y) => stamp(y) - stamp(x));
+  const keepIds = new Set([...sortedChats.filter((c) => c.pinned), ...sortedChats.filter((c) => !c.pinned).slice(0, MAX_CHATS)].map((c) => c.id));
+  out.chats = sortedChats.filter((c) => keepIds.has(c.id));
   // Un même compte mail ajouté sur deux appareils ne doit apparaître qu'une fois.
   const seenAcc = new Set();
   out.accounts = out.accounts.sort((x, y) => stamp(x) - stamp(y)).filter((acc) => {

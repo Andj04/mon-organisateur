@@ -3,7 +3,7 @@ import { state } from './store.js';
 import { esc } from './text.js';
 import { icon } from './icons.js';
 import { todayISO, fmt, cap, addDays, nowTime, weekday } from './dates.js';
-import { openTasks, doneToday, sortTasks, eventsOn, dueFollowups } from './actions.js';
+import { openTasks, dayProgress, sortTasks, eventsOn, dueFollowups } from './actions.js';
 import { section, empty, ring } from './views.js';
 import { inactiveBlock, followupsBlock } from './extras.js';
 import { importantMails, mailCard } from './mail.js';
@@ -51,8 +51,7 @@ export function todayView() {
   const late = open.filter((t) => t.due && t.due < today);
   const now = open.filter((t) => t.due === today);
   const soon = open.filter((t) => t.due > today && t.due <= addDays(today, 7)).slice(0, 5);
-  const done = doneToday().length;
-  const total = done + now.length + late.length;
+  const { done, total } = dayProgress();
   const hour = new Date().getHours();
   const hello = hour >= 18 ? 'Bonsoir' : 'Bonjour';
   const name = state.shared.name ? ' ' + esc(state.shared.name) : '';

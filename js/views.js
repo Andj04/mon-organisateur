@@ -4,7 +4,7 @@ import { esc } from './text.js';
 import { icon } from './icons.js';
 import { todayISO, dueLabel, timeAgo } from './dates.js';
 import { recurrenceLabel } from './recurrence.js';
-import { getProject, activeProjects, sortTasks, bucketOf } from './actions.js';
+import { getProject, activeProjects, sortTasks, bucketOf, recentlyDone, RECENT_DAYS, projectProgress } from './actions.js';
 
 const PRIORITY_LABELS = ['Aucune', 'Basse', 'Moyenne', 'Haute'];
 export { PRIORITY_LABELS };
@@ -97,7 +97,7 @@ export function tasksView(filter) {
       : empty('tasks', 'Aucune tâche à faire', 'Ajoute une tâche avec le bouton +.');
   } else if (filter.status === 'done') {
     list.sort((a, b) => b.doneAt - a.doneAt);
-    body = section('Terminées', list.slice(0, 100));
+    body = doneSections(list, filter.old);
   } else {
     const sorted = sortTasks(list);
     body = BUCKETS.map(([k, label]) => section(label, sorted.filter((t) => bucketOf(t) === k), { cls: k === 'overdue' ? 'is-late' : '' })).join('');
@@ -117,10 +117,9 @@ export function tasksView(filter) {
 
 // ---------- Projets ----------
 function projectCard(p) {
-  const tasks = state.tasks.filter((t) => t.projectId === p.id);
-  const open = tasks.filter((t) => !t.done).length;
-  const doneN = tasks.length - open;
-  const pct = tasks.length ? Math.round((doneN / tasks.length) * 100) : 0;
+  const { done: doneN, total } = projectProgress(p.id);
+  const open = total - doneN;
+  const pct = total ? Math.round((doneN / total) * 100) : 0;
   return `
   <button class="card project-card" data-action="open-project" data-id="${p.id}" style="--c:${esc(p.color)}">
     <span class="pc-top"><span class="pc-badge">${esc(p.name.charAt(0).toUpperCase())}</span><span class="pc-count">${open} à faire</span></span>
@@ -152,13 +151,14 @@ export function projectView(id) {
   const tasks = state.tasks.filter((t) => t.projectId === id);
   const open = sortTasks(tasks.filter((t) => !t.done));
   const done = tasks.filter((t) => t.done).sort((a, b) => b.doneAt - a.doneAt);
+  const recent = done.filter((t) => recentlyDone(t)).length;
   return `
   <div class="project-hero" style="--c:${esc(p.color)}">
     <button class="icon-btn" data-action="go" data-route="projets" aria-label="Retour">${icon('back')}</button>
     <div class="ph-main">
       <h1>${esc(p.name)}</h1>
       ${p.description ? `<p class="sub">${esc(p.description)}</p>` : ''}
-      <p class="ph-meta">${icon('clock')}Dernière activité ${esc(timeAgo(p.lastActivity))} · ${open.length} à faire · ${done.length} terminée${done.length > 1 ? 's' : ''}</p>
+      <p class="ph-meta">${icon('clock')}Dernière activité ${esc(timeAgo(p.lastActivity))} · ${open.length} à faire · ${recent} terminée${recent > 1 ? 's' : ''} ces ${RECENT_DAYS} derniers jours</p>
     </div>
     <button class="icon-btn" data-action="edit-project" data-id="${p.id}" aria-label="Modifier le projet">${icon('pencil')}</button>
   </div>
@@ -166,7 +166,24 @@ export function projectView(id) {
     ${icon('plus')}<input name="title" placeholder="Ajouter une tâche à ${esc(p.name)}" autocomplete="off" enterkeyhint="done">
   </form>
   ${open.length ? section('À faire', open, { showProject: false }) : empty('check', 'Tout est fait', 'Aucune tâche en cours dans ce projet.')}
-  ${done.length ? `<details class="group"><summary class="group-title">Terminées<span class="count">${done.length}</span></summary><div class="card list">${done.slice(0, 50).map((t) => taskRow(t, { showProject: false })).join('')}</div></details>` : ''}`;
+  ${done.length ? doneSections(done, projectOld.has(p.id), { showProject: false }).replace(/data-action="toggle-old"/g, `data-action="toggle-old" data-id="${p.id}"`) : ''}`;
+}
+
+export const projectOld = new Set(); // projets dont on affiche les tâches terminées depuis longtemps
+// Terminées : aujourd'hui, puis les 7 derniers jours ; les plus anciennes seulement sur demande.
+function doneSections(list, showOld, opts = {}) {
+  const start = new Date(); start.setHours(0, 0, 0, 0);
+  const today = list.filter((t) => (t.doneAt || 0) >= start.getTime());
+  const week = list.filter((t) => (t.doneAt || 0) < start.getTime() && recentlyDone(t));
+  const old = list.filter((t) => !recentlyDone(t));
+  return [
+    today.length ? section("Terminées aujourd'hui", today, opts) : '',
+    week.length ? section(`Ces ${RECENT_DAYS} derniers jours`, week, opts) : '',
+    !today.length && !week.length ? `<p class="hint">Aucune tâche terminée ces ${RECENT_DAYS} derniers jours.</p>` : '',
+    old.length ? (showOld
+      ? section('Plus anciennes', old.slice(0, 200), opts) + `<button class="btn ghost" data-action="toggle-old">Masquer les plus anciennes</button>`
+      : `<button class="btn ghost" data-action="toggle-old">Afficher les plus anciennes (${old.length})</button>`) : '',
+  ].join('');
 }
 
 export function inboxView() {
