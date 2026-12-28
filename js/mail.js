@@ -148,11 +148,24 @@ function removeAccount(id) {
   toast('Compte déconnecté');
 }
 
+// ---------- Mails vus dans l'appli ----------
+// L'appli ne peut que lire la boîte mail : « Vu » est retenu ici, sans rien changer dans Gmail ou Outlook.
+export const isNew = (m) => Boolean(m.unread && !state.shared.seenMails?.[m.id]);
+export function markSeen(id, seen = true) {
+  update((s) => {
+    s.shared.seenMails ||= {};
+    if (seen) s.shared.seenMails[id] = Date.now(); else delete s.shared.seenMails[id];
+    // Les marques de plus de 60 jours sont oubliées.
+    const limit = Date.now() - 60 * 86400000;
+    for (const [k, at] of Object.entries(s.shared.seenMails)) if (at < limit) delete s.shared.seenMails[k];
+  });
+}
+
 // ---------- Affichage ----------
 export function mailCard(m, { compact = false } = {}) {
   const acc = state.accounts.find((a) => a.id === m.accountId);
   return `
-  <article class="mail ${m.unread ? 'unread' : ''}">
+  <article class="mail ${isNew(m) ? 'unread' : ''}">
     <div class="mail-head">
       <span class="mail-from">${esc(m.fromName || m.fromEmail)}</span>
       <span class="mail-when">${esc(timeAgo(m.date))}</span>
@@ -165,6 +178,8 @@ export function mailCard(m, { compact = false } = {}) {
       <button class="btn small" data-action="mail-task" data-id="${esc(m.id)}">${icon('tasks')}Tâche</button>
       <button class="btn small" data-action="mail-followup" data-id="${esc(m.id)}">${icon('clock')}Relance</button>
       ${m.link ? `<a class="btn small ghost" href="${esc(m.link)}" target="_blank" rel="noopener">${icon('mail')}Ouvrir</a>` : ''}
+      ${isNew(m) ? `<button class="btn small ghost mail-seen" data-action="mail-seen" data-id="${esc(m.id)}">${icon('check')}Vu</button>`
+        : m.unread ? `<button class="btn small ghost mail-seen" data-action="mail-unseen" data-id="${esc(m.id)}" title="Remettre en nouveau">Vu ✓</button>` : ''}
     </div>
   </article>`;
 }

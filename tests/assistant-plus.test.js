@@ -78,3 +78,10 @@ test('conversations : les messages ajoutés sur deux appareils sont tous gardés
   assert.ok(kept.some((c) => c.id === 'k0'));
   assert.ok(!kept.some((c) => c.id === 'k1'));
 });
+
+import { mergeSeen } from '../js/merge.js';
+test('mails « Vu » : réunis entre appareils, oubliés après 60 jours', () => {
+  const now = Date.UTC(2026, 11, 28);
+  const out = mergeSeen({ a: now - 1000, old: now - 70 * 86400000 }, { a: now - 5000, b: now - 2000 }, now);
+  assert.deepEqual(out, { a: now - 1000, b: now - 2000 });
+});

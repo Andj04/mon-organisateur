@@ -6,7 +6,7 @@ import { todayISO, fmt, cap, addDays, nowTime, weekday } from './dates.js';
 import { openTasks, dayProgress, sortTasks, eventsOn, dueFollowups } from './actions.js';
 import { section, empty, ring } from './views.js';
 import { inactiveBlock, followupsBlock } from './extras.js';
-import { importantMails, mailCard } from './mail.js';
+import { importantMails, mailCard, isNew } from './mail.js';
 import { briefingCard } from './briefing.js';
 import { proposalsCard } from './mailtasks.js';
 import { mobileTop } from './desk.js';
@@ -40,7 +40,7 @@ function eventsBlock(today) {
 
 function mailsBlock() {
   if (!state.accounts.length) return '';
-  const list = importantMails(3).filter((m) => m.unread).slice(0, 4);
+  const list = importantMails(3).filter(isNew).slice(0, 4);
   if (!list.length) return '';
   return `<section class="group"><h3 class="group-title">Mails importants<span class="count">${list.length}</span><a class="see-all" href="#/mails">Tout voir</a></h3><div class="mails">${list.map((m) => mailCard(m, { compact: true })).join('')}</div></section>`;
 }

@@ -7,7 +7,7 @@ import { tasksView, projectsView, projectView, inboxView, projectDot, projectOld
 import { todayView } from './today.js';
 import { settingsView } from './settings.js';
 import { calendarView, calendarHandlers, scrollCalendar, openEvent } from './calendar.js';
-import { mailsView, mailHandlers, refreshAll, findMail } from './mail.js';
+import { mailsView, mailHandlers, refreshAll, findMail, isNew, markSeen } from './mail.js';
 import { assistantView, assistantHandlers, onChatSubmit, testAssistant } from './assistant.js';
 import { reviewView, followupsView, ideasView, searchView, moreView, setSearch, extrasHandlers, openFollowup } from './extras.js';
 import { openTimetableImport } from './timetable.js';
@@ -67,7 +67,7 @@ function badgeFor(k) {
   const today = todayISO();
   if (k === 'aujourdhui') return state.tasks.filter((t) => !t.done && t.due && t.due <= today).length;
   if (k === 'relances') return dueFollowups().length;
-  if (k === 'mails') return state.accounts.flatMap((a) => state.mails[a.id]?.items || []).filter((m) => m.important && m.unread).length;
+  if (k === 'mails') return state.accounts.flatMap((a) => state.mails[a.id]?.items || []).filter((m) => m.important && isNew(m)).length;
   return 0;
 }
 
@@ -388,6 +388,8 @@ const handlers = {
     confirm: 'Désactiver',
     onConfirm: () => { disconnectSync(); toast('Synchronisation désactivée'); },
   }),
+  'mail-seen': (el) => markSeen(el.dataset.id, true),
+  'mail-unseen': (el) => markSeen(el.dataset.id, false),
   'mail-task': (el) => {
     const m = findMail(el.dataset.id);
     if (m) openQuickAdd({ prefill: m.subject, link: m.link, notes: `Mail de ${m.fromName || m.fromEmail}` });

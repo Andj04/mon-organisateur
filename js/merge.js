@@ -16,6 +16,15 @@ function mergeList(a = [], b = [], deleted) {
   return [...byId.values()].filter((x) => !(deleted[x.id] && deleted[x.id] >= stamp(x)));
 }
 
+// Mails marqués « Vu » : ceux des deux appareils sont gardés, pendant 60 jours.
+export function mergeSeen(x = {}, y = {}, now = Date.now()) {
+  const out = {};
+  for (const [id, at] of [...Object.entries(x || {}), ...Object.entries(y || {})]) {
+    if (at >= now - 60 * 86400000) out[id] = Math.max(out[id] || 0, at);
+  }
+  return out;
+}
+
 export function mergeData(a, b) {
   const deleted = { ...(a.deleted || {}) };
   for (const [id, at] of Object.entries(b.deleted || {})) deleted[id] = Math.max(deleted[id] || 0, at);
@@ -96,6 +105,7 @@ export function mergeData(a, b) {
     ...os, ...ns,
     timetable: { ...(os.timetable || {}), ...(ns.timetable || {}) },
     prefs: { ...(os.prefs || {}), ...(ns.prefs || {}) },
+    seenMails: mergeSeen(os.seenMails, ns.seenMails),
   };
   return out;
 }

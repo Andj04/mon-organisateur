@@ -24,7 +24,8 @@ const defaults = () => ({
   stats: { autoKept: 0, autoFixed: 0 },
   deleted: {}, // éléments supprimés : { id: date }, pour que la suppression se propage aux autres appareils
   shared: {
-    name: '', lastReview: null, timetable: { filiere: 'Conseil', option: 'GI', groupe: '7' },
+    name: '', lastReview: null, seenMails: {}, // mails marqués « Vu » dans l'appli : { id: date }
+    timetable: { filiere: 'Conseil', option: 'GI', groupe: '7' },
     prefs: {
       mailConsent: false, // autorise l'assistant à lire objet, expéditeur et court extrait des mails
       autoMailTasks: true, // analyse automatique des nouveaux mails (si autorisé)
