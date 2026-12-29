@@ -212,11 +212,12 @@ export function mailsView() {
   ${extraTop()}
   <section class="group">
     <div class="card form-card">
-      ${accRow || '<p class="fine">Connecte tes boîtes mail en lecture seule. Les mails restent sur cet appareil et ne sont jamais envoyés à l\'assistant.</p>'}
+      ${accRow || '<p class="fine">Connecte tes boîtes mail en lecture seule. Les mails restent sur cet appareil. L\'assistant n\'en voit que l\'expéditeur et l\'objet, et seulement si tu l\'autorises dans Réglages.</p>'}
       <div class="row-gap wrap">
         <button class="btn" data-action="mail-add" data-type="gmail">${icon('plus')}Gmail</button>
         <button class="btn" data-action="mail-add" data-type="outlook">${icon('plus')}Outlook</button>
       </div>
+      <p class="fine">${icon('shield')}<span>En connectant Gmail, Google affiche « Google n'a pas validé cette application » : c'est normal pour cette appli gratuite. Clique sur <b>Paramètres avancés</b>, puis <b>Continuer</b>. L'appli demande seulement la lecture de tes mails, jamais l'envoi ni la suppression.</span></p>
     </div>
   </section>
   ${accounts.length ? `

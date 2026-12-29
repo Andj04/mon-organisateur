@@ -38,13 +38,13 @@ Le serveur demande à Google la liste des modèles disponibles pour ta clé, com
 
 1. Va sur https://console.cloud.google.com avec mathieut157@gmail.com et crée un projet.
 2. **APIs & Services > Library** : active **Google Drive API**, **Gmail API** et **Google Calendar API**.
-3. **OAuth consent screen** : type **External**, statut **Testing**. Dans **Test users**, ajoute `mathieut157@gmail.com` et `traoreandjou@gmail.com`.
+3. **OAuth consent screen** : type **External**. Pour que tout le monde puisse se connecter (pas seulement des testeurs), passe le projet **En production** (étape 7).
 4. **Credentials > Create credentials > OAuth client ID** : type **Web application**. Dans **Authorized JavaScript origins**, ajoute l'adresse exacte de l'application (par exemple `https://mon-organisateur-ten.vercel.app`, et ton domaine personnel s'il y en a un).
 5. Dans **Authorized redirect URIs**, ajoute `https://<ton-adresse>/auth.html` pour chaque adresse de l'application.
 6. Copie le **Client ID** dans `GOOGLE_CLIENT_ID` et le **Client secret** dans `GOOGLE_CLIENT_SECRET`.
 7. Pour que la connexion n'expire pas au bout de 7 jours, passe le projet **En production** (Audience > Publish app).
 
-À savoir : l'application n'étant pas vérifiée par Google, un écran « Google n'a pas validé cette application » s'affiche à la connexion (clique sur **Continuer**). Avec `GOOGLE_CLIENT_SECRET`, l'autorisation est renouvelée automatiquement par le serveur ; sans lui, elle dure une heure.
+À savoir : l'application n'étant pas vérifiée par Google, un écran « Google n'a pas validé cette application » s'affiche à la connexion (clique sur **Paramètres avancés**, puis **Continuer**). Tant qu'elle n'est pas vérifiée, Google limite aussi le nombre de comptes qui peuvent s'y connecter. Avec `GOOGLE_CLIENT_SECRET`, l'autorisation est renouvelée automatiquement par le serveur ; sans lui, elle dure une heure.
 
 ### Nouvel appareil
 

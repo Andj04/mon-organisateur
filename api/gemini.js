@@ -5,7 +5,9 @@ export const config = { maxDuration: 300 };
 
 // Modèles connus en dernier recours. Les noms changent souvent : le serveur demande donc aussi à Google
 // la liste des modèles réellement disponibles pour ta clé.
-const FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash'];
+// Gemini 4 Hydrogen en priorité (gratuit d'après les sources de fin 2026), puis les Flash.
+const PREFERRED = /hydrogen/i;
+const FALLBACK_MODELS = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash'];
 const MAX_BODY = 4 * 1024 * 1024;
 const MAX_TRIES = 8;
 
@@ -22,9 +24,9 @@ async function discoverModels(key) {
     const list = (data.models || [])
       .filter((m) => (m.supportedGenerationMethods || []).includes('generateContent'))
       .map((m) => m.name.replace(/^models\//, ''))
-      .filter((n) => /^gemini-[\d.]+-flash/.test(n) && !/image|tts|audio|live|embedding|exp|preview|thinking/i.test(n))
+      .filter((n) => (/^gemini-[\d.]+-flash/.test(n) || PREFERRED.test(n)) && !/image|tts|audio|live|embedding|exp|preview|thinking/i.test(n))
       // Version la plus récente d'abord ; à version égale, « flash » avant « flash-lite ».
-      .sort((a, b) => versionOf(b) - versionOf(a) || Number(a.includes('lite')) - Number(b.includes('lite')) || a.length - b.length);
+      .sort((a, b) => Number(PREFERRED.test(b)) - Number(PREFERRED.test(a)) || versionOf(b) - versionOf(a) || Number(a.includes('lite')) - Number(b.includes('lite')) || a.length - b.length);
     discovered = { at: Date.now(), list };
     return list;
   } catch {
@@ -35,7 +37,9 @@ async function discoverModels(key) {
 async function models(key) {
   const custom = (process.env.GEMINI_MODEL || '').split(',').map((m) => m.trim()).filter(Boolean);
   const found = await discoverModels(key);
-  return [...new Set([...custom, ...(lastGood ? [lastGood] : []), ...found, ...FALLBACK_MODELS])].slice(0, MAX_TRIES);
+  // Hydrogen reste en tête quand il existe pour ta clé ; sinon le dernier modèle qui a marché passe devant.
+  const preferred = found.length ? found.filter((n) => PREFERRED.test(n)) : FALLBACK_MODELS.filter((n) => PREFERRED.test(n));
+  return [...new Set([...custom, ...preferred, ...(lastGood ? [lastGood] : []), ...found, ...FALLBACK_MODELS])].slice(0, MAX_TRIES);
 }
 
 const TIMETABLE_PROMPT = (today, year) => `Tu lis l'emploi du temps d'une école d'ingénieurs (PDF ci-joint).
@@ -138,7 +142,9 @@ async function callGemini(key, body, kind = 'chat') {
   if (quota) return { ok: false, status: 429, message: quota.message };
   const real = failures.filter((f) => f.status !== 504);
   // Tous les modèles surchargés (ou lents) : message clair en français.
-  if (real.length && real.every((f) => f.status === 503 || f.status === 500 || /high demand|overloaded|unavailable/i.test(f.message))) {
+  // (Un modèle qui n'existe pas pour ta clé, erreur 404, ne change rien à ce constat.)
+  const present = real.filter((f) => f.status !== 404);
+  if (present.length && present.every((f) => f.status === 503 || f.status === 500 || /high demand|overloaded|unavailable/i.test(f.message))) {
     return { ok: false, status: 503, message: `Les serveurs gratuits de Gemini sont surchargés en ce moment (${failures.length} modèles essayés). C'est en général temporaire : réessaie dans quelques minutes.` };
   }
   // Uniquement des lenteurs (ou rien d'essayé) : message clair.
