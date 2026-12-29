@@ -19,7 +19,7 @@ function eventsBlock(today) {
     const tomorrow = eventsOn(addDays(today, 1));
     const hint = state.events.length
       ? (tomorrow.length ? `Demain : ${tomorrow.length} événement${tomorrow.length > 1 ? 's' : ''}, à partir de ${tomorrow.find((e) => e.start)?.start || 'la journée'}.` : 'Aucun cours ni événement aujourd\'hui.')
-      : 'Importe ton emploi du temps depuis l\'onglet Agenda.';
+      : 'Ajoute tes rendez-vous ou importe ton agenda depuis l\'onglet Agenda.';
     return `<section class="group"><h3 class="group-title">Emploi du temps</h3><a class="card soon" href="#/agenda/jour/${today}">${icon('calendar')}<div><strong>Journée libre</strong><p>${esc(hint)}</p></div></a></section>`;
   }
   return `

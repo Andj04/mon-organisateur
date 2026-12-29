@@ -24,8 +24,8 @@ const defaults = () => ({
   stats: { autoKept: 0, autoFixed: 0 },
   deleted: {}, // éléments supprimés : { id: date }, pour que la suppression se propage aux autres appareils
   shared: {
-    name: '', lastReview: null, seenMails: {}, // mails marqués « Vu » dans l'appli : { id: date }
-    timetable: { filiere: 'Conseil', option: 'GI', groupe: '7' },
+    name: '', role: '', about: '', lastReview: null, seenMails: {}, // mails marqués « Vu » dans l'appli : { id: date }
+    timetable: { filiere: '', option: '', groupe: '' },
     prefs: {
       mailConsent: false, // autorise l'assistant à lire objet, expéditeur et court extrait des mails
       autoMailTasks: true, // analyse automatique des nouveaux mails (si autorisé)
@@ -66,6 +66,10 @@ export function migrate(s) {
   for (const k of ['model', 'stats', 'settings', 'sync', 'shared', 'mailProposals', 'briefing', 'vault']) out[k] = { ...d[k], ...(s[k] || {}) };
   out.shared.timetable = { ...d.shared.timetable, ...(s.shared?.timetable || {}) };
   out.shared.prefs = { ...d.shared.prefs, ...(s.shared?.prefs || {}) };
+  // Emploi du temps de l'école : gardé pour qui l'utilisait déjà, en option pour les autres.
+  if (out.shared.prefs.schoolTimetable === undefined) {
+    out.shared.prefs.schoolTimetable = (out.events || []).some((e) => e.source === 'edt') || Boolean(s.shared?.timetable?.filiere);
+  }
   // Version précédente : ces réglages étaient propres à l'appareil.
   for (const k of Object.keys(d.shared.prefs)) if (s.settings && k in s.settings && !s.shared?.prefs) out.shared.prefs[k] = s.settings[k];
   out.vault.refresh = { ...(s.vault?.refresh || {}) };

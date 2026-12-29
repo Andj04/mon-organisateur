@@ -5,6 +5,8 @@ import { icon } from './icons.js';
 import { timeAgo } from './dates.js';
 import { notifPermission, notifSupported } from './notify.js';
 import { securitySection } from './secure.js';
+import { appearancePicker } from './theme.js';
+import { ROLES } from './onboarding.js';
 
 function syncCard() {
   const s = state.sync;
@@ -53,7 +55,6 @@ export function settingsView(theme) {
   else if (notifOn) notifStatus = 'Activées : rappels à l\'heure prévue, relances du jour et résumé du matin.';
   else notifStatus = 'Désactivées.';
 
-  const themeBtn = (k, label, ic) => `<button class="${theme === k ? 'on' : ''}" data-action="set-theme" data-key="${k}">${icon(ic)}${label}</button>`;
   const hasPass = Boolean(appPassword());
 
   return `
@@ -64,13 +65,18 @@ export function settingsView(theme) {
     <div class="card form-card">
       <label class="field"><span>Ton prénom (pour l'accueil)</span>
         <input data-setting="name" value="${esc(state.shared.name)}" placeholder="Prénom" autocomplete="given-name"></label>
+      <div class="field"><span>Tu es plutôt…</span><div class="chips wrap">${ROLES.map(([k, label]) => `<button class="chip ${state.shared.role === k ? 'on' : ''}" data-action="set-role" data-key="${k}">${label}</button>`).join('')}</div></div>
+      <label class="field"><span>En une phrase, ce qui t'occupe en ce moment</span>
+        <textarea data-setting="about" rows="2" maxlength="300" placeholder="Par exemple : dernière année d'école, recherche de stage et bureau d'une association">${esc(state.shared.about || '')}</textarea></label>
+      <p class="fine">L'assistant s'en sert pour te donner des conseils adaptés.</p>
+      <button class="btn ghost" data-action="open-tutorial">${icon('sparkles')}Revoir le tutoriel</button>
     </div>
   </section>
 
   <section class="group">
     <h3 class="group-title">Apparence</h3>
     <div class="card form-card">
-      <div class="segmented wide">${themeBtn('auto', 'Auto', 'monitor')}${themeBtn('light', 'Clair', 'sun')}${themeBtn('dark', 'Sombre', 'moon')}</div>
+      ${appearancePicker()}
     </div>
   </section>
 
@@ -91,15 +97,20 @@ export function settingsView(theme) {
   </section>
 
   <section class="group">
-    <h3 class="group-title">Emploi du temps</h3>
+    <h3 class="group-title">Agenda et emploi du temps</h3>
     <div class="card form-card">
-      <div class="tt-filters">
+      <button class="btn" data-action="import-edt">${icon('upload')}Importer un agenda (.ics)</button>
+      <div class="setting-row">
+        <div><div><strong>Emploi du temps de l'École Centrale Casablanca</strong><p>Import de l'Excel ou du PDF de l'école, trié selon ta filière, ton option et tes groupes.</p></div></div>
+        <label class="switch"><input type="checkbox" data-toggle-setting="schoolTimetable" ${state.shared.prefs.schoolTimetable ? 'checked' : ''}><i></i></label>
+      </div>
+      ${state.shared.prefs.schoolTimetable ? `<div class="tt-filters">
         <label class="field"><span>Filière</span><input data-shared-tt="filiere" value="${esc(tt.filiere)}"></label>
         <label class="field"><span>Option</span><input data-shared-tt="option" value="${esc(tt.option)}"></label>
         <label class="field"><span>Groupe de langue</span><input data-shared-tt="groupe" value="${esc(tt.groupe)}" inputmode="numeric"></label>
         <label class="field"><span>Groupe de TP</span><input data-shared-tt="groupeTP" value="${esc(tt.groupeTP || '')}" inputmode="numeric" placeholder="Tous"></label>
       </div>
-      <button class="btn" data-action="import-edt">${icon('upload')}Importer un emploi du temps</button>
+      <button class="btn" data-action="import-school">${icon('upload')}Importer l'emploi du temps de l'école</button>` : ''}
     </div>
   </section>
 

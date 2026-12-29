@@ -23,20 +23,16 @@ import { analyzeMails, mailTasksHandlers, proposalsCard } from './mailtasks.js';
 import { setMailsTop } from './mail.js';
 import { deskView, deskTab, deskTabs, deskRight, panelView, searchOverlay, DESK_TABS } from './desk.js';
 import { suggestProject } from './actions.js';
-import { secureHandlers, initLock, maybeWelcome, isLocked } from './secure.js';
+import { secureHandlers, initLock, isLocked } from './secure.js';
+import { maybeTutorial, openTutorial, refreshPickers } from './onboarding.js';
+import { openAgendaImport } from './agenda-import.js';
 import { lifeHandlers, goalsList, balanceCard, visionBoard, visionFooter, habitsTable, habitsToday } from './life.js';
 
 const $ = (sel) => document.querySelector(sel);
 const filter = { status: 'open', project: 'all', old: false };
 
 // ---------- Thème (préférence propre à chaque appareil) ----------
-const getTheme = () => local.get('theme', 'auto');
-function applyTheme(t) {
-  if (t === 'auto') delete document.documentElement.dataset.theme;
-  else document.documentElement.dataset.theme = t;
-  const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#0d0f16' : '#ffffff';
-}
+import { getTheme, applyTheme, setTheme, setAccent } from './theme.js';
 
 // ---------- Navigation ----------
 function route() {
@@ -254,7 +250,7 @@ function render({ transition = false } = {}) {
     document.querySelectorAll('[data-scroll]').forEach((el) => { scrolls[el.dataset.scroll] = el.scrollTop; });
     // Garde le focus et le curseur dans un champ en cours de saisie.
     const f = document.activeElement;
-    const keep = f && f.closest('#view, #panel, #overlay') && f.matches('input[data-setting], input[data-search], input[data-shared-tt], textarea[name="q"]')
+    const keep = f && f.closest('#view, #panel, #overlay') && f.matches('input[data-setting], textarea[data-setting], input[data-search], input[data-shared-tt], textarea[name="q"]')
       ? { sel: f.matches('[data-search]') ? '[data-search]' : f.matches('[name="q"]') ? 'textarea[name="q"]' : `[data-setting="${f.dataset.setting}"],[data-shared-tt="${f.dataset.sharedTt}"]`, value: f.value, pos: f.selectionStart }
       : null;
     const holder = f && f.closest('#panel, #overlay') ? '#' + f.closest('#panel, #overlay').id : '#view';
@@ -369,7 +365,8 @@ const handlers = {
   'open-inbox': () => { location.hash = '#/boite'; },
   'new-project': () => openProjectEditor(null, (id) => { location.hash = `#/projet/${id}`; }),
   'edit-project': (el) => openProjectEditor(el.dataset.id),
-  'import-edt': () => openTimetableImport(),
+  'import-edt': () => openAgendaImport(),
+  'import-school': () => openTimetableImport(),
   go: (el) => { location.hash = `#/${el.dataset.route}`; },
   'filter-status': (el) => { filter.status = el.dataset.key; filter.old = false; render(); },
   'toggle-old': (el) => {
@@ -377,7 +374,10 @@ const handlers = {
     render();
   },
   'filter-project': (el) => { filter.project = el.dataset.key; render(); },
-  'set-theme': (el) => { local.set('theme', el.dataset.key); applyTheme(el.dataset.key); render(); },
+  'set-theme': (el) => { setTheme(el.dataset.key); render(); refreshPickers(); },
+  'open-tutorial': () => openTutorial(),
+  'set-role': (el) => update((s) => { s.shared.role = s.shared.role === el.dataset.key ? '' : el.dataset.key; }),
+  'set-accent': (el) => { setAccent(el.dataset.key); render(); refreshPickers(); },
   'test-notif': () => testNotification(),
   'test-assistant': () => testAssistant(),
   'sync-connect': () => connectSync(),
@@ -561,8 +561,8 @@ function refreshMailsThenAnalyze() {
 
 // ---------- Démarrage ----------
 async function start() {
-  applyTheme(getTheme());
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(getTheme()));
+  applyTheme();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme());
   await initStore();
   rollDailyTasks();
   initSheets();
@@ -589,7 +589,7 @@ async function start() {
   render();
   document.body.classList.add('ready');
   initLock();
-  if (!isLocked()) setTimeout(maybeWelcome, 400);
+  if (!isLocked()) setTimeout(maybeTutorial, 400);
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});

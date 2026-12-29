@@ -160,7 +160,7 @@ export function calendarView(mode = 'semaine', date = todayISO()) {
 
   const body = mode === 'jour' ? dayView(date) : mode === 'semaine' ? weekView(date) : monthView(date);
   const empty = !state.events.length
-    ? `<div class="card soon">${icon('upload')}<div><strong>Ton calendrier est vide</strong><p>Importe ton emploi du temps (Excel ou PDF) avec le bouton Importer.</p></div></div>` : '';
+    ? `<div class="card soon">${icon('upload')}<div><strong>Ton calendrier est vide</strong><p>Ajoute un événement, ou importe ton agenda (.ics) avec le bouton Importer.</p></div></div>` : '';
   return `
   <div class="page-head cal-head">
     <h1>Agenda</h1>

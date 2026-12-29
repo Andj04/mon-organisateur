@@ -7,6 +7,7 @@ import { todayISO, addDays, fmt, diffDays, toISO, timeAgo, dueLabel, weekday } f
 import { getProject, getTask, getEvent, openTasks, inactiveProjects, createTask, saveEvent, deleteTask, deleteEvent, suggestProject,
   updateTask, moveTask, completeTask, createProject, saveFollowup, addIdea, dayProgress } from './actions.js';
 import { goalProgress, streak, doneOn, plannedOn } from './life.js';
+import { roleLabel } from './onboarding.js';
 import { firstDue } from './recurrence.js';
 import { parseAssistantReply, normalizeActions } from './ai-parse.js';
 import { recurrenceLabel } from './recurrence.js';
@@ -131,7 +132,9 @@ export function buildContext() {
 
 function systemPrompt() {
   const name = state.shared.name || 'l\'utilisateur';
-  return `Tu es l'assistant personnel d'organisation de ${name}, étudiant en dernière année d'école d'ingénieurs et président d'une association de conseil.
+  const who = [roleLabel(state.shared.role), state.shared.about].filter(Boolean).join('. ');
+  return `Tu es l'assistant personnel d'organisation de ${name}.${who ? ` Ce que tu sais de cette personne : ${who}.` : ''}
+Tutoie-la.
 Réponds en français, de façon brève, concrète et bienveillante. Utilise des listes courtes.
 Base-toi UNIQUEMENT sur les données ci-dessous. Si une information n'y figure pas, dis-le simplement, sans inventer.
 N'utilise pas de tiret long.

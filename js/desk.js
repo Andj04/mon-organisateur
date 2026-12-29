@@ -74,7 +74,7 @@ function heroCard(today) {
        <button class="d-hero-main" data-action="open-event" data-id="${next.id}">${esc(next.title)}</button>
        <p class="d-hero-meta">${esc(cap(dueLabel(next.day)))}${next.start && !next.allDay ? ', ' + esc(next.start.replace(':', 'h')) : ''}${next.location ? ' · ' + esc(next.location) : ''}</p>`
     : `<p class="d-eyebrow">${icon('calendar')}Agenda</p><p class="d-hero-main">Rien de prévu ces deux prochaines semaines.</p>
-       <p class="d-hero-meta">Importe ton emploi du temps depuis la vue Agenda.</p>`;
+       <p class="d-hero-meta">Ajoute tes rendez-vous ou importe ton agenda depuis la vue Agenda.</p>`;
   return `<section class="d-hero d-card">${body}${shapes()}</section>`;
 }
 
