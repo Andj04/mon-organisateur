@@ -8,7 +8,7 @@ import { todayView } from './today.js';
 import { settingsView } from './settings.js';
 import { calendarView, calendarHandlers, scrollCalendar, openEvent } from './calendar.js';
 import { mailsView, mailHandlers, refreshAll, findMail, isNew, markSeen } from './mail.js';
-import { assistantView, assistantHandlers, onChatSubmit, testAssistant } from './assistant.js';
+import { assistantView, assistantHandlers, onChatSubmit, setChatDraft, testAssistant } from './assistant.js';
 import { reviewView, followupsView, ideasView, searchView, moreView, setSearch, extrasHandlers, openFollowup } from './extras.js';
 import { openTimetableImport } from './timetable.js';
 import { initSheets, openQuickAdd, openTask, openProjectEditor, openConfirm, closeSheet, toastDone } from './sheets.js';
@@ -116,7 +116,9 @@ function renderDeskChrome(r) {
   track.style.transform = `translateX(${Math.max(i, 0) * 100}%)`;
   track.style.opacity = i >= 0 ? 1 : 0;
   document.body.classList.toggle('panel-open', ui.panel);
-  $('#panel').innerHTML = ui.panel ? panelView() : '';
+  // Le panneau n'est réécrit que si son contenu change : un message en cours de saisie n'est pas effacé.
+  const panelHtml = ui.panel ? panelView() : '';
+  if (panelHtml !== renderChrome.panelHtml) { renderChrome.panelHtml = panelHtml; $('#panel').innerHTML = panelHtml; }
   const ov = $('#overlay');
   ov.hidden = !ui.search;
   ov.innerHTML = ui.search ? searchOverlay() : '';
@@ -258,9 +260,10 @@ function render({ transition = false } = {}) {
     try {
       const html = renderView(r);
       // Même écran, même contenu (synchro, sauvegarde…) : on ne touche à rien, donc rien ne clignote.
-      if (html === render.lastHtml && view.innerHTML) return;
-      render.lastHtml = html;
-      view.innerHTML = html;
+      if (html !== render.lastHtml || !view.innerHTML) {
+        render.lastHtml = html;
+        view.innerHTML = html;
+      }
     } catch (err) {
       render.lastHtml = '';
       // Un écran en erreur ne doit pas bloquer le reste (synchro, sauvegarde).
@@ -273,7 +276,7 @@ function render({ transition = false } = {}) {
     if (sameRoute) document.querySelectorAll('[data-scroll]').forEach((el) => { if (scrolls[el.dataset.scroll] != null) el.scrollTop = scrolls[el.dataset.scroll]; });
     if (keep) {
       const el = document.querySelector(holder).querySelector(keep.sel);
-      if (el) { el.value = keep.value; el.focus(); try { el.setSelectionRange(keep.pos, keep.pos); } catch { /* type sans curseur */ } }
+      if (el && el !== document.activeElement) { el.value = keep.value; el.focus(); try { el.setSelectionRange(keep.pos, keep.pos); } catch { /* type sans curseur */ } }
     }
   };
   const key = r.name + '/' + (r.arg || '') + '/' + (r.arg2 || '');
@@ -489,6 +492,7 @@ function onInput(e) {
     clearTimeout(typingTimer);
     typingTimer = setTimeout(() => update((s) => { s.shared.timetable[t.dataset.sharedTt] = t.value.trim(); }), 400);
   }
+  if (t.matches('textarea[name="q"]')) setChatDraft(t.value);
   if (t.matches('[data-search]')) { setSearch(t.value); render(); }
   if (t.matches('textarea[name="q"]')) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
 }

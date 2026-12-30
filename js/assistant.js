@@ -25,6 +25,9 @@ let refs = {}; // repères courts (t1, e1, g1…) donnés à l'IA, vers les vrai
 const currentChat = () => state.chats.find((c) => c.id === currentId) || null;
 const currentMessages = () => currentChat()?.messages || [];
 let pending = false;
+// Brouillon du message en cours : survit aux mises à jour de l'écran et à un rechargement.
+let draft = local.get('chat-draft', '');
+export function setChatDraft(text) { draft = text; local.set('chat-draft', text); }
 const PRIORITY = ['', 'basse', 'moyenne', 'haute'];
 
 export async function callAssistantApi(payload) {
@@ -356,7 +359,7 @@ export function assistantView() {
   </div>
   <div class="chat-suggestions chips scroll-x">${state.shared.prefs.mailConsent && state.accounts.length ? `<button class="chip on" data-action="analyze-mails">${icon('mail')}Trouver des tâches dans mes mails</button>` : ''}${SUGGESTIONS.map((s) => `<button class="chip" data-action="chat-suggest">${esc(s)}</button>`).join('')}</div>
   <form class="chat-input card" data-form="chat">
-    <textarea name="q" rows="1" placeholder="Ta question…" enterkeyhint="send" ${pending ? 'disabled' : ''}></textarea>
+    <textarea name="q" rows="1" placeholder="Ta question…" enterkeyhint="send" ${pending ? 'disabled' : ''}>${esc(draft)}</textarea>
     <button class="icon-btn send" type="submit" aria-label="Envoyer" ${pending ? 'disabled' : ''}>${icon('next')}</button>
   </form>
   <details class="fine-details"><summary>Ce qui est envoyé à Gemini</summary><pre>${esc(buildContext())}</pre></details>`;
@@ -552,7 +555,9 @@ function openHistory() {
 
 export function onChatSubmit(form) {
   const q = form.q.value;
+  if (!q.trim() || pending) return;
   form.q.value = '';
+  setChatDraft('');
   ask(q);
 }
 
