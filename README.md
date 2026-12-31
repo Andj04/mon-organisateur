@@ -10,7 +10,7 @@ Application personnelle (PWA) pour centraliser projets, tâches, emploi du temps
 - **Agenda** : vues jour, semaine, mois. Import de l'emploi du temps Excel (lu sur l'appareil, dates erronées de l'école corrigées automatiquement) ou PDF (lu par Gemini), avec vérification avant validation.
 - **Rappels** : alerte quand un projet n'a plus d'activité (seuil réglable par projet), notifications, envoi d'un rappel vers Google Agenda.
 - **Mails** (lecture seule) : Gmail et Outlook. Un mail devient une tâche (avec lien vers le mail), un événement (dates détectées) ou une relance.
-- **Assistant** (Gemini) : questions sur tes tâches, projets et agenda. Il ne reçoit que des titres, dates et noms, jamais le contenu des mails.
+- **Assistant** (Groq en premier, Gemini en relais) : questions sur tes tâches, projets et agenda. Il ne reçoit que des titres, dates et noms, jamais le contenu des mails.
 - **Revue hebdomadaire**, **relances**, **idées**, **recherche globale**, **mode sombre**, **synchronisation Google Drive**, export et import.
 
 ## Configuration (à faire une seule fois)
@@ -19,7 +19,9 @@ Toutes ces valeurs se règlent dans Vercel : **Project > Settings > Environment 
 
 | Variable | Rôle | Secrète ? |
 |---|---|---|
-| `GEMINI_API_KEY` | Clé Gemini (Google AI Studio) | Oui, ne quitte jamais le serveur |
+| `GROQ_API_KEY` | Clé Groq (console.groq.com), utilisée en premier par l'assistant | Oui, ne quitte jamais le serveur |
+| `GEMINI_API_KEY` | Clé Gemini (Google AI Studio) : relais de l'assistant et lecture des PDF | Oui, ne quitte jamais le serveur |
+| `GROQ_MODEL` | Facultatif : modèle(s) Groq à essayer en premier, séparés par des virgules (sinon le plus gros modèle de texte disponible) | Non |
 | `APP_PASSWORD` | Mot de passe que tu choisis, à saisir dans Réglages > Assistant | Oui |
 | `GEMINI_MODEL` | Facultatif : modèle(s) Gemini à essayer en premier, séparés par des virgules (sinon choix automatique parmi les modèles disponibles) | Non |
 | `GOOGLE_CLIENT_ID` | Identifiant OAuth Google (Drive, Gmail, Agenda) | Non |
@@ -64,7 +66,7 @@ Ton école peut bloquer l'accès des applications non approuvées. Dans ce cas, 
 
 - Les données sont sur l'appareil (IndexedDB). Avec la synchro, une copie est rangée dans un dossier caché de ton Google Drive.
 - Les mails restent sur chaque appareil (seuls les comptes et leurs autorisations sont synchronisés, dans le dossier caché de ton Drive). L'assistant ne reçoit que l'expéditeur, l'objet et un court extrait, et seulement si tu l'autorises.
-- La clé Gemini reste sur le serveur Vercel.
+- Les clés Groq et Gemini restent sur le serveur Vercel.
 
 ## Développement
 

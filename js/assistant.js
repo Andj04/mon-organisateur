@@ -1,4 +1,4 @@
-// Assistant conversationnel (Gemini via le relais Vercel).
+// Assistant conversationnel (Groq en premier, Gemini en relais, via le serveur Vercel).
 // Les données de l'appli (titres, dates, notes courtes) sont envoyées ; des mails, seulement l'expéditeur et l'objet, si tu l'as autorisé.
 import { state, local, update, uid, appPassword } from './store.js';
 import { esc, normalize } from './text.js';
@@ -362,7 +362,7 @@ export function assistantView() {
     <textarea name="q" rows="1" placeholder="Ta question…" enterkeyhint="send" ${pending ? 'disabled' : ''}>${esc(draft)}</textarea>
     <button class="icon-btn send" type="submit" aria-label="Envoyer" ${pending ? 'disabled' : ''}>${icon('next')}</button>
   </form>
-  <details class="fine-details"><summary>Ce qui est envoyé à Gemini</summary><pre>${esc(buildContext())}</pre></details>`;
+  <details class="fine-details"><summary>Ce qui est envoyé à l'IA (Groq ou Gemini)</summary><pre>${esc(buildContext())}</pre></details>`;
 }
 
 // Ajoute un message à la conversation en cours (créée au premier message).
