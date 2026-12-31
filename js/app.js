@@ -256,7 +256,7 @@ function render({ transition = false } = {}) {
       ? { sel: f.matches('[data-search]') ? '[data-search]' : f.matches('[name="q"]') ? 'textarea[name="q"]' : `[data-setting="${f.dataset.setting}"],[data-shared-tt="${f.dataset.sharedTt}"]`, value: f.value, pos: f.selectionStart }
       : null;
     const holder = f && f.closest('#panel, #overlay') ? '#' + f.closest('#panel, #overlay').id : '#view';
-    renderChrome(r);
+    try { renderChrome(r); } catch (err) { console.error(err); }
     try {
       const html = renderView(r);
       // Même écran, même contenu (synchro, sauvegarde…) : on ne touche à rien, donc rien ne clignote.
@@ -568,10 +568,10 @@ async function start() {
   applyTheme();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme());
   await initStore();
-  rollDailyTasks();
-  initSheets();
-  initDesk();
-  setMailsTop(proposalsCard);
+  // Ces étapes ne doivent pas empêcher l'affichage si l'une d'elles échoue.
+  for (const step of [rollDailyTasks, initSheets, initDesk, () => setMailsTop(proposalsCard)]) {
+    try { step(); } catch (err) { console.error(err); }
+  }
 
   document.addEventListener('click', onClick);
   document.addEventListener('change', onChange);
@@ -590,7 +590,7 @@ async function start() {
   });
 
   subscribe(() => { render(); updateBadge(); });
-  render();
+  try { render(); } catch (err) { console.error(err); }
   document.body.classList.add('ready');
   initLock();
   if (!isLocked()) setTimeout(maybeTutorial, 400);
@@ -613,4 +613,19 @@ async function start() {
   makeBriefing();
 }
 
-start();
+// Une erreur au démarrage ne doit jamais laisser une page blanche : on affiche le message et une sortie.
+function showStartError(err) {
+  console.error(err);
+  document.body.classList.add('ready');
+  const box = document.createElement('div');
+  box.className = 'start-error';
+  box.innerHTML = `<h2>L'application n'a pas pu démarrer</h2>
+    <p>Message : <code>${esc(String(err?.message || err))}</code></p>
+    <p>Tes données ne sont pas effacées. Essaie de recharger la page. Si l'erreur revient, envoie ce message.</p>
+    <button class="btn primary" onclick="location.reload()">Recharger</button>`;
+  document.body.appendChild(box);
+}
+window.addEventListener('error', (e) => { if (!document.body.classList.contains('ready')) showStartError(e.error || e.message); });
+window.addEventListener('unhandledrejection', (e) => { if (!document.body.classList.contains('ready')) showStartError(e.reason); });
+start().catch(showStartError);
+

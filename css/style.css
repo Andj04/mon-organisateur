@@ -1311,3 +1311,7 @@ button.card.nudge { width: 100%; text-align: left; }
 .agenda-import { display: grid; gap: 12px; }
 .agenda-import .form-card { display: grid; gap: 10px; }
 .file-btn { cursor: pointer; justify-self: start; }
+
+/* Erreur au démarrage */
+.start-error { position: fixed; inset: 0; z-index: 9999; display: grid; place-content: center; gap: 12px; padding: 24px; max-width: 560px; margin: auto; text-align: left; background: var(--bg); color: var(--text); }
+.start-error code { display: block; margin-top: 6px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 13px; white-space: pre-wrap; word-break: break-word; }

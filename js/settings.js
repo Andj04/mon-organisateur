@@ -91,7 +91,7 @@ export function settingsView(theme) {
       <div class="row-gap wrap">${hasPass ? `<button class="btn" data-action="test-assistant">${icon('sparkles')}Tester</button>` : ''}</div>
       ${toggle('briefing', 'Résumé du matin', 'Chaque jour, une carte en haut de la page Aujourd\'hui : cours, priorités, retards et relances.')}
       ${toggle('mailConsent', 'Autoriser l\'assistant à lire mes mails', 'Uniquement l\'expéditeur, l\'objet, la date et les 200 premiers caractères, pour te proposer des tâches. Le mail complet n\'est jamais envoyé.')}
-      ${state.shared.prefs.mailConsent ? toggle('autoMailTasks', 'Analyser automatiquement les nouveaux mails', 'Au plus toutes les 2 heures, pour économiser ton quota gratuit d'IA.') : ''}
+      ${state.shared.prefs.mailConsent ? toggle('autoMailTasks', 'Analyser automatiquement les nouveaux mails', 'Au plus toutes les 2 heures, pour économiser ton quota gratuit d\'IA.') : ''}
       <p class="fine">${icon('shield')}Les clés d'IA (Groq, Gemini) sont rangées sur le serveur Vercel, jamais dans l'application. Ce mot de passe empêche d'autres personnes de l'utiliser. Il est rangé dans ton Drive avec la synchronisation, pour ne pas avoir à le ressaisir sur ton téléphone.</p>
     </div>
   </section>

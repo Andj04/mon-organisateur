@@ -16,6 +16,23 @@
   <script>
     try { var t = localStorage.getItem('mo-theme'); if (t && t !== 'auto') document.documentElement.dataset.theme = t; var a = localStorage.getItem('mo-accent'); if (a === 'noir' || a === 'rose') document.documentElement.dataset.accent = a; } catch (e) {}
   </script>
+  <script>
+    // Filet de sécurité : si l'application n'a pas démarré après 8 secondes, on l'explique au lieu d'une page blanche.
+    window.__startErrors = [];
+    addEventListener('error', function (e) {
+      var src = e.target && (e.target.src || e.target.href);
+      window.__startErrors.push(src && !e.message ? 'Fichier introuvable : ' + src.split('/').pop() : (e.message || 'Erreur') + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : ''));
+    }, true);
+    setTimeout(function () {
+      if (document.body.classList.contains('ready') || document.querySelector('.start-error')) return;
+      var d = document.createElement('div');
+      d.className = 'start-error';
+      d.innerHTML = '<h2>L\'application n\'a pas pu démarrer</h2><p>Message : <code></code></p><p>Tes données ne sont pas effacées. Recharge la page. Si ça revient, envoie ce message.</p><button class="btn primary" onclick="location.reload()">Recharger</button>';
+      d.querySelector('code').textContent = window.__startErrors.join('\n') || 'Aucune erreur visible : le démarrage est bloqué.';
+      document.body.classList.add('ready');
+      document.body.appendChild(d);
+    }, 8000);
+  </script>
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
