@@ -58,9 +58,11 @@ function visionSpot(today) {
   }
   const img = photoTag(v);
   return `<a class="d-vspot" href="#/vision" aria-label="Vision du jour : ${esc(v.caption || v.domain || 'photo')}">
-    ${label}
-    <span class="vs-frame"><span class="vs-tape" aria-hidden="true"></span><span class="vs-img">${img || icon('image')}</span>
-      <span class="vs-cap"><b>${esc(v.caption || v.domain || 'Ma vision')}</b>${v.caption && v.domain ? `<small>${esc(v.domain)}</small>` : ''}</span></span></a>`;
+    ${img ? photoTag(v, 'class="vs-bg" aria-hidden="true"') : ''}
+    ${label}<span class="vs-open" aria-hidden="true">${icon('next')}</span>
+    <span class="vs-img">${img || icon('image')}</span>
+    <span class="vs-cap">${v.domain && v.caption ? `<small>${esc(v.domain)}</small>` : ''}<b>${esc(v.caption || v.domain || 'Ma vision')}</b></span>
+    <span class="vs-more">Voir tout le vision board${state.vision.length > 1 ? ` · ${state.vision.length} cartes` : ''}</span></a>`;
 }
 
 function heroCard(today) {
@@ -186,17 +188,21 @@ function homeView() {
 
   return `
   <div class="d-view d-home">
-    <div class="d-home-top">
+   <div class="d-home-main">
+    <header class="d-home-head">
       <div class="d-home-intro">
         <div class="d-head"><h1 class="d-title">${hello}${name}</h1>${deco()}</div>
         <p class="d-date">${esc(cap(fmt(today, { weekday: 'long', day: 'numeric', month: 'long' })))}</p>
         <p class="d-lead">${sentence}</p>
         ${priority}
-        <div class="d-progress"><span class="d-bar big"><i style="--w:${pct}%"></i></span><small>${total ? `${doneN} sur ${total} faites aujourd'hui` : 'Ta journée est libre pour l\'instant'}</small></div>
       </div>
-      ${visionSpot(today)}
-      ${heroCard(today)}
-    </div>
+      <div class="d-home-stats">
+        <a class="d-stat is-ring" href="#/taches"><span class="d-ring" style="--p:${pct}"><span>${doneN}/${total}</span></span><small>${total ? 'tâches faites<br>aujourd\'hui' : 'Journée<br>libre'}</small></a>
+        <a class="d-stat" href="#/agenda"><b>${events.length}</b><small>${events.length > 1 ? 'cours ou événements' : 'cours ou événement'}</small></a>
+        <a class="d-stat ${late.length ? 'is-late' : ''}" href="#/taches"><b>${late.length}</b><small>${late.length > 1 ? 'tâches en retard' : 'tâche en retard'}</small></a>
+      </div>
+    </header>
+    ${heroCard(today)}
     <div class="d-grid cols-3">
       <section class="d-col d-plain" data-scroll="home-tasks">
         <h2 class="d-col-title"><i class="dot-late"></i>Aujourd'hui<small>${total ? `${doneN} faites sur ${total}` : ''}</small></h2>
@@ -217,6 +223,8 @@ function homeView() {
         ${projects || '<p class="d-empty">Aucun projet pour l\'instant.</p>'}
       </section>
     </div>
+   </div>
+   ${visionSpot(today)}
   </div>`;
 }
 

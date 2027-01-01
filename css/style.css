@@ -1417,70 +1417,98 @@ button.card.nudge { width: 100%; text-align: left; }
 }
 
 /* ======================================================================
-   Tableau de bord : carte du vision board en grand et colonnes enrichies
+   Accueil sur ordinateur : colonne principale et affiche « Vision du jour »
    ====================================================================== */
 @media (min-width: 900px) {
-  .d-home-top { grid-template-columns: minmax(0, 1.2fr) minmax(0, .85fr) minmax(0, 1.05fr); height: clamp(270px, 34vh, 360px); gap: 24px; }
-  .d-home-intro { min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
-  .d-home-top .d-hero { max-height: none; height: 100%; }
+  .d-home { grid-template-columns: minmax(0, 1fr) clamp(320px, 27vw, 430px); grid-template-rows: minmax(0, 1fr); gap: 26px; }
+  .d-home-main { display: flex; flex-direction: column; gap: 20px; min-height: 0; min-width: 0; }
+  .d-home-main > .d-grid { flex: 1; min-height: 0; }
+  .view.enter .d-home-main > *, .view.enter .d-home > .d-vspot { animation: d-pop .7s cubic-bezier(.2, .9, .2, 1) both; }
+  .view.enter .d-home > .d-vspot { animation-delay: .1s; }
+  .view.enter .d-home-main > :nth-child(2) { animation-delay: .06s; }
+  .view.enter .d-home-main > :nth-child(3) { animation-delay: .12s; }
+
+  /* En-tête : bonjour à gauche, chiffres du jour à droite */
+  .d-home-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+  .d-home-intro { min-width: 0; }
+  .d-home-intro .d-priority { margin-top: 10px; }
+  .d-home-stats { display: flex; gap: 10px; flex: none; }
+  .d-stat { display: grid; align-content: space-between; gap: 10px; width: 118px; min-height: 104px; padding: 14px 16px; border-radius: 20px; background: var(--surface-2); text-decoration: none; color: var(--text); transition: transform .25s var(--ease); }
+  .d-stat:hover { transform: translateY(-3px); }
+  .d-stat b { font: 800 30px/1 var(--font-title); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .d-stat small { color: var(--muted); font-size: 12px; line-height: 1.3; }
+  .d-stat.is-late b { color: #e5484d; }
+  .d-stat.is-ring { grid-template-columns: auto 1fr; align-items: center; width: auto; gap: 14px; }
+  .d-ring { --p: 0; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--surface-3) 0); }
+  .d-ring span { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); font: 800 15px/1 var(--font-title); font-variant-numeric: tabular-nums; }
+
+  /* Résumé du matin : un bandeau sur toute la largeur, texte sur deux colonnes */
+  .d-home-main > .d-hero { max-height: 200px; padding: 20px 24px; flex: none; }
+  .d-home-main .d-hero-body { columns: 2 280px; column-gap: 36px; max-width: none; margin-top: 8px; }
+  .d-home-main .d-hero-body > * { break-inside: avoid; }
+  .d-home-main .d-hero-main { font-size: 22px; max-width: none; margin-top: 8px; }
 }
-.d-vspot {
-  position: relative; display: grid; place-items: center; min-height: 0; height: 100%; border-radius: 26px; padding: 18px;
-  background: #10131c; color: #fff; text-decoration: none; overflow: hidden; isolation: isolate;
-}
-.d-vspot::before {
-  content: ""; position: absolute; inset: -20%; z-index: -1; opacity: .55;
-  background: radial-gradient(circle at 20% 20%, var(--accent) 0, transparent 45%), radial-gradient(circle at 85% 90%, var(--danger-dot) 0, transparent 40%);
-  filter: blur(30px);
-}
-.vs-chip { position: absolute; top: 14px; left: 14px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px; background: rgba(255, 255, 255, .14); backdrop-filter: blur(8px); font-size: 12px; font-weight: 600; }
+
+/* ---------- Affiche « Vision du jour » : la photo entière, sur un fond flou tiré d'elle-même ---------- */
+.d-vspot { position: relative; display: block; min-height: 0; height: 100%; border-radius: 28px; overflow: hidden; isolation: isolate; background: #0d0f16; color: #fff; text-decoration: none; }
+.vs-bg { position: absolute; inset: -60px; z-index: -1; width: calc(100% + 120px); height: calc(100% + 120px); object-fit: cover; filter: blur(38px) saturate(1.35) brightness(.62); transform: scale(1.05); }
+.d-vspot::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(180deg, rgba(8, 10, 16, .35) 0%, transparent 22%, transparent 58%, rgba(8, 10, 16, .82) 100%); }
+.vs-chip { position: absolute; z-index: 2; top: 16px; left: 16px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 99px; background: rgba(255, 255, 255, .16); backdrop-filter: blur(10px); font-size: 12px; font-weight: 600; letter-spacing: .01em; }
 .vs-chip .ic { width: 13px; height: 13px; }
-.vs-frame {
-  position: relative; display: flex; flex-direction: column; height: 100%; max-height: 100%; aspect-ratio: 4 / 4.7; max-width: 100%;
-  padding: 10px 10px 0; background: #fff; border-radius: 6px; transform: rotate(-2.5deg);
-  box-shadow: 0 24px 44px -20px rgba(0, 0, 0, .9); transition: transform .5s var(--ease);
+.vs-open { position: absolute; z-index: 2; top: 14px; right: 14px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .16); backdrop-filter: blur(10px); transition: transform .25s var(--ease), background .25s; }
+.vs-open .ic { width: 16px; height: 16px; }
+.d-vspot:hover .vs-open { transform: translateX(2px); background: rgba(255, 255, 255, .28); }
+.vs-img { position: absolute; z-index: 1; inset: 62px 22px 112px; display: flex; align-items: center; justify-content: center; }
+.vs-img img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; border-radius: 14px; box-shadow: 0 24px 50px -12px rgba(0, 0, 0, .65), 0 0 0 1px rgba(255, 255, 255, .08); transition: transform .5s var(--ease); }
+.d-vspot:hover .vs-img img { transform: scale(1.015); }
+.vs-img > .ic { width: 44px; height: 44px; opacity: .5; }
+.vs-cap { position: absolute; z-index: 2; left: 24px; right: 24px; bottom: 22px; display: grid; gap: 4px; }
+.vs-cap small { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .09em; color: rgba(255, 255, 255, .7); }
+.vs-cap b { font: 800 clamp(20px, 1.7vw, 27px)/1.12 var(--font-title); letter-spacing: -.025em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Phrase du jour */
+.d-vspot.is-phrase { display: flex; flex-direction: column; justify-content: center; padding: 64px 30px 30px; background: linear-gradient(160deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 55%, #0d0f16) 100%); color: var(--on-accent); }
+.d-vspot.is-phrase::after { display: none; }
+.d-vspot.is-phrase::before { content: "“"; position: absolute; top: 20px; right: 26px; font: 800 160px/1 var(--font-title); opacity: .14; }
+.vs-quote { font: 700 clamp(22px, 2vw, 32px)/1.2 var(--font-title); letter-spacing: -.02em; display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+.vs-domain { display: block; margin-top: 16px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .09em; opacity: .75; }
+
+/* Vision board vide */
+.d-vspot.is-empty { display: grid; place-items: center; padding: 28px; background: var(--surface-2); color: var(--text); border: 2px dashed var(--border); }
+.d-vspot.is-empty::after { display: none; }
+.vs-empty { display: grid; justify-items: center; gap: 8px; text-align: center; max-width: 260px; }
+.vs-empty .ic { width: 32px; height: 32px; color: var(--accent); }
+.vs-empty small { color: var(--muted); font-size: 13px; line-height: 1.45; }
+
+/* Sur téléphone : l'affiche sous le bonjour, la photo toujours entière */
+@media (max-width: 899px) {
+  .d-vspot { height: auto; aspect-ratio: 4 / 5; max-height: 74vh; width: 100%; margin: 14px 0 6px; border-radius: 24px; }
+  .d-vspot.is-phrase { aspect-ratio: auto; min-height: 220px; }
+  .d-vspot.is-empty { aspect-ratio: auto; min-height: 180px; }
+  .vs-img { inset: 56px 16px 96px; }
 }
-.d-vspot:hover .vs-frame { transform: rotate(0) scale(1.03); }
-.vs-tape { position: absolute; z-index: 2; top: -10px; left: 50%; width: 90px; height: 24px; transform: translateX(-50%) rotate(3deg); background: rgba(255, 236, 170, .8); box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
-.vs-img { flex: 1; min-height: 0; border-radius: 3px; overflow: hidden; background: #e9ebf2; display: grid; place-items: center; color: #8a90a2; }
-.vs-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.vs-img .ic { width: 40px; height: 40px; }
-.vs-cap { display: grid; gap: 1px; padding: 8px 4px 10px; color: #10131c; }
-.vs-cap b { font: 700 15px/1.2 var(--font-title); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.vs-cap small { font-size: 11.5px; color: #5a6072; }
-.d-vspot.is-phrase { place-items: center start; padding: 48px 26px 24px; background: var(--accent-soft); color: var(--text); }
-.d-vspot.is-phrase::before { opacity: .25; }
-.d-vspot.is-phrase .vs-chip { background: rgba(0, 0, 0, .06); }
-.vs-quote { font: 700 clamp(20px, 1.9vw, 28px)/1.2 var(--font-title); letter-spacing: -.02em; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
-.vs-domain { display: block; margin-top: 10px; color: var(--muted); font-size: 13px; }
-.d-vspot.is-empty { background: var(--surface-2); color: var(--text); border: 2px dashed var(--border); }
-.d-vspot.is-empty::before { display: none; }
-.vs-empty { display: grid; justify-items: center; gap: 6px; text-align: center; max-width: 260px; }
-.vs-empty .ic { width: 30px; height: 30px; color: var(--accent); }
-.vs-empty small { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+
+/* Colonnes de l'accueil */
 .d-sub { margin: 18px 0 8px; font: 600 12px/1 "Inter", system-ui; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.d-evs.is-next .d-ev b { min-width: 74px; }
-.d-list.is-soon { opacity: .85; }
-@media (max-width: 899px) {
-  .d-vspot { height: auto; aspect-ratio: 1 / 1.05; margin: 14px 0 4px; }
-  .d-vspot.is-phrase { aspect-ratio: auto; min-height: 180px; }
-  .vs-frame { height: 100%; }
-}
-/* Le cadre occupe exactement la place de la carte, sans déborder */
-.d-vspot { padding: 20px 22px; }
-.vs-frame { width: 100%; height: 100%; aspect-ratio: auto; max-width: none; transform: rotate(-1.6deg); }
-.d-evs.is-next .d-ev b { min-width: 92px; white-space: nowrap; }
-.d-home-top .d-hero { -webkit-mask: linear-gradient(#000 calc(100% - 22px), transparent); mask: linear-gradient(#000 calc(100% - 22px), transparent); }
-@media (max-width: 899px) {
-  .d-vspot { padding: 18px; aspect-ratio: 1 / 1.1; }
-}
-.d-vspot:not(.is-phrase):not(.is-empty) { display: flex; }
-.d-vspot .vs-frame { flex: 1; min-height: 0; height: auto; }
-.vs-img { position: relative; }
-.vs-img img { position: absolute; inset: 0; }
-.d-vspot:not(.is-phrase):not(.is-empty) { flex-direction: column; align-items: stretch; }
 .d-evs.is-next .d-ev { grid-template-columns: 96px minmax(0, 1fr); }
-.d-evs.is-next .d-ev b { min-width: 0; }
-.vs-chip { left: auto; right: 14px; }
-.d-vspot.is-phrase .vs-chip { left: 14px; right: auto; }
-@media (max-width: 899px) { .d-vspot { aspect-ratio: 1 / .9; } }
+.d-evs.is-next .d-ev b { white-space: nowrap; }
+.d-list.is-soon { opacity: .85; }
+/* Lien vers le vision board, sous la légende (l'assistant flotte à droite) */
+.vs-more { position: absolute; z-index: 2; left: 24px; bottom: 24px; font-size: 12.5px; font-weight: 600; color: rgba(255, 255, 255, .75); }
+.d-vspot:hover .vs-more { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 900px) {
+  .vs-cap { bottom: 58px; }
+  .vs-img { bottom: 146px; }
+  .d-home-main .d-hero-body { columns: auto; max-width: 92ch; }
+  .d-home-head .d-head { flex-wrap: nowrap; }
+}
+@media (min-width: 900px) and (max-width: 1399px) {
+  .d-home-head .deco { display: none; }
+  .d-home-head .d-title { font-size: 38px; }
+  .d-stat { width: 104px; min-height: 96px; padding: 12px 14px; }
+  .d-stat b { font-size: 26px; }
+}
+@media (max-width: 899px) {
+  .vs-cap { bottom: 52px; }
+  .vs-img { bottom: 136px; }
+}
