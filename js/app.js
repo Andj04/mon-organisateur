@@ -26,7 +26,7 @@ import { suggestProject } from './actions.js';
 import { secureHandlers, initLock, isLocked } from './secure.js';
 import { maybeTutorial, openTutorial, refreshPickers } from './onboarding.js';
 import { openAgendaImport } from './agenda-import.js';
-import { lifeHandlers, goalsList, balanceCard, visionBoard, visionFooter, habitsTable, habitsToday } from './life.js';
+import { lifeHandlers, goalsList, balanceCard, visionBoard, visionFooter, habitsTable, habitsToday, addVisionPhotos } from './life.js';
 
 const $ = (sel) => document.querySelector(sel);
 const filter = { status: 'open', project: 'all', old: false };
@@ -222,7 +222,7 @@ function renderView(r) {
     case 'assistant': return assistantView();
     case 'revue': return reviewView();
     case 'objectifs': return `<div class="page-head"><h1>Objectifs</h1><button class="btn primary" data-action="new-goal">${icon('plus')}<span>Nouveau</span></button></div>${goalsList()}<div class="card d-dark-card m-balance">${balanceCard()}</div>`;
-    case 'vision': return `<div class="vision-wrap m-vision"><div class="page-head"><h1>Vision</h1><button class="btn d-light" data-action="new-vision">${icon('plus')}<span>Carte</span></button></div>${visionBoard()}${visionFooter()}</div>`;
+    case 'vision': return `<div class="vision-wrap m-vision"><div class="page-head"><h1>Vision</h1><div class="row-gap"><label class="btn d-outline file-btn" aria-label="Ajouter plusieurs photos">${icon('upload')}<span>Photos</span><input type="file" accept="image/*" multiple data-vision-multi hidden></label><button class="btn d-light" data-action="new-vision">${icon('plus')}<span>Carte</span></button></div></div>${visionBoard()}${visionFooter()}</div>`;
     case 'habitudes': return `<div class="page-head"><h1>Habitudes</h1><button class="btn primary" data-action="new-habit">${icon('plus')}<span>Nouvelle</span></button></div><h3 class="group-title">Aujourd'hui</h3>${habitsToday()}<div class="m-habits">${habitsTable(7)}</div>`;
     case 'relances': return followupsView();
     case 'idees': return ideasView();
@@ -450,6 +450,11 @@ async function onChange(e) {
       toast('Notifications désactivées');
     }
     render();
+  }
+  if (el.matches('[data-vision-multi]') && el.files.length) {
+    const files = [...el.files];
+    el.value = '';
+    addVisionPhotos(files);
   }
   if (el.dataset.toggleSetting) {
     const key = el.dataset.toggleSetting;

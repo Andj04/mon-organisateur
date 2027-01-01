@@ -238,6 +238,28 @@ export function visionFooter() {
   return `<div class="vfoot"><span>Me rappeler mon vision board</span><div class="vseg">${b('jamais', 'Jamais')}${b('jour', 'Chaque jour')}${b('semaine', 'Chaque semaine')}</div><small>Passe la souris sur une carte pour la redresser</small></div>`;
 }
 
+// Plusieurs photos d'un coup : une carte par photo, en qualité d'origine, avec la même légende et le même domaine si donnés.
+export async function addVisionPhotos(files, { caption = '', domain = '' } = {}) {
+  const images = files.filter((f) => /^image\//.test(f.type));
+  if (!images.length) { toast('Aucune image dans la sélection.'); return 0; }
+  if (images.length > 1) toast(`Ajout de ${images.length} photos…`);
+  const ids = [];
+  const refused = [];
+  for (const f of images) {
+    try { ids.push(await storeImage(f)); } catch (err) { refused.push(`${f.name} : ${err.message}`); }
+  }
+  if (ids.length) {
+    const now = Date.now();
+    update((s) => {
+      ids.forEach((imageId, i) => s.vision.push({ id: uid(), kind: 'photo', imageId, image: '', caption, domain, text: '', goalId: null, order: now + i, createdAt: now, updatedAt: now }));
+    }, { undoable: true });
+  }
+  const skipped = files.length - images.length + refused.length;
+  if (ids.length) toast(`${ids.length} carte${ids.length > 1 ? 's' : ''} ajoutée${ids.length > 1 ? 's' : ''}${skipped ? ` (${skipped} fichier${skipped > 1 ? 's' : ''} ignoré${skipped > 1 ? 's' : ''})` : ''}`, { action: 'Annuler', undo: true });
+  else toast(refused[0] || 'Aucune photo n\'a pu être ajoutée.');
+  return ids.length;
+}
+
 export function openVision(id) {
   const c = id ? state.vision.find((x) => x.id === id) : { kind: 'photo', text: '', caption: '', domain: '', image: '', goalId: null };
   if (!c) return;
@@ -247,7 +269,8 @@ export function openVision(id) {
   const body = () => {
     if (kind === 'photo') return `
       <div class="field"><span>Photo</span>
-        <label class="vphoto">${photoTag({ imageId, image }) || `${icon('upload')}<em>Choisir une photo</em>`}<input type="file" name="image" accept="image/*" hidden></label>
+        <label class="vphoto">${photoTag({ imageId, image }) || `${icon('upload')}<em>Choisir une photo</em>`}<input type="file" name="image" accept="image/*" ${id ? '' : 'multiple'} hidden></label>
+        ${id ? '' : '<small class="fine">Tu peux choisir plusieurs photos : chacune devient une carte.</small>'}
         <small class="fine">Gardée en qualité d'origine, sans réduction. Elle est rangée sur cet appareil et dans le dossier caché de ton Google Drive${state.settings.crypto ? ', chiffrée' : ''}.</small></div>
       <label class="field"><span>Légende</span><input name="caption" maxlength="80" value="${esc(c.caption || '')}" placeholder="Ex : mon premier poste en conseil"></label>
       <label class="field"><span>Domaine</span>${domainSelect('domain', c.domain)}</label>`;
@@ -277,6 +300,14 @@ export function openVision(id) {
     });
     form.addEventListener('change', async (e) => {
       if (e.target.name !== 'image' || !e.target.files[0]) return;
+      if (!id && e.target.files.length > 1) {
+        // Plusieurs photos : une carte chacune, avec la légende et le domaine déjà saisis.
+        const files = [...e.target.files];
+        const caption = form.caption?.value.trim() || '';
+        const domain = form.domain?.value || '';
+        closeSheet(() => addVisionPhotos(files, { caption, domain }));
+        return;
+      }
       try {
         imageId = await storeImage(e.target.files[0]);
         image = '';

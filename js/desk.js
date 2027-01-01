@@ -274,7 +274,7 @@ function goalsDesk() {
 function visionDesk() {
   return `
   <div class="d-view vision-wrap">
-    ${head('L\'année que je construis', { right: `<button class="btn d-outline" data-action="vision-full">Plein écran</button><button class="btn d-light" data-action="new-vision">${icon('plus')}Ajouter une carte</button>` })}
+    ${head('L\'année que je construis', { right: `<button class="btn d-outline" data-action="vision-full">Plein écran</button><label class="btn d-outline file-btn" title="Chaque photo devient une carte">${icon('upload')}Plusieurs photos<input type="file" accept="image/*" multiple data-vision-multi hidden></label><button class="btn d-light" data-action="new-vision">${icon('plus')}Ajouter une carte</button>` })}
     <section class="d-col" data-scroll="vision">${visionBoard()}</section>
     ${visionFooter()}
   </div>`;
