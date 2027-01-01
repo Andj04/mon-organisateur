@@ -208,9 +208,17 @@ export function openGoal(id) {
 // Vision board
 // ======================================================================
 const ROT = [-2.5, 1.8, -1.2, 2.4, -1.8, 1.2, -2.2, 2];
+// Petites variations propres à chaque carte (décalage, scotch, punaise), toujours les mêmes pour une carte donnée.
+const DX = [-10, 14, -4, 8, -14, 6, 12, -8, 2];
+const DY = [6, -12, 14, -4, 10, -8, 2, 16, -10];
+const TAPE = [-6, 4, -2, 7, -8, 3, 5];
+const PIN = ['#ff5a3c', '#ffd23f', '#3ec1d3', '#ff8fab', '#7bd389', '#a29bfe'];
+const PAPER = ['#fff6d6', '#ffe3e3', '#e3f1ff', '#e9ffe3', '#f3e8ff', '#fff'];
+export const VISION_LAYOUTS = [['polaroid', 'Polaroïds'], ['collage', 'Collage'], ['liege', 'Liège'], ['mosaique', 'Mosaïque']];
+const visionLayout = () => (VISION_LAYOUTS.some(([k]) => k === state.shared.prefs.visionLayout) ? state.shared.prefs.visionLayout : 'polaroid');
 
 function visionCard(c, i) {
-  const rot = `--rot:${ROT[i % ROT.length]}deg; --i:${i}`;
+  const rot = `--rot:${ROT[i % ROT.length]}deg; --i:${i}; --dx:${DX[i % DX.length]}px; --dy:${DY[i % DY.length]}px; --tape:${TAPE[i % TAPE.length]}deg; --pin:${PIN[i % PIN.length]}; --paper:${PAPER[i % PAPER.length]}`;
   if (c.kind === 'phrase') return `<button class="vcard k-phrase" style="${rot}" data-action="edit-vision" data-id="${c.id}"><span class="vc-quote">« ${esc(c.text)} »</span>${c.domain ? `<small>${esc(c.domain)}</small>` : ''}</button>`;
   if (c.kind === 'mot') return `<button class="vcard k-mot" style="${rot}" data-action="edit-vision" data-id="${c.id}"><small>Mon mot pour ${year()}</small><span class="vc-word">${esc(c.text)}</span></button>`;
   if (c.kind === 'objectif') {
@@ -226,7 +234,7 @@ function visionCard(c, i) {
 export function visionBoard() {
   const cards = [...state.vision].sort((a, b) => (a.order ?? a.createdAt ?? 0) - (b.order ?? b.createdAt ?? 0));
   return `
-  <div class="vboard" id="vboard">
+  <div class="vboard lay-${visionLayout()}" id="vboard">
     ${cards.map(visionCard).join('')}
     <button class="vcard k-add" data-action="new-vision" style="--rot:0deg; --i:${cards.length}">${icon('plus')}<span>Ajouter une carte</span><small>Photo, phrase, mot de l'année ou objectif</small></button>
   </div>`;
@@ -235,7 +243,9 @@ export function visionBoard() {
 export function visionFooter() {
   const r = state.shared.prefs.visionReminder || 'jour';
   const b = (k, l) => `<button class="${r === k ? 'on' : ''}" data-action="vision-reminder" data-key="${k}">${l}</button>`;
-  return `<div class="vfoot"><span>Me rappeler mon vision board</span><div class="vseg">${b('jamais', 'Jamais')}${b('jour', 'Chaque jour')}${b('semaine', 'Chaque semaine')}</div><small>Passe la souris sur une carte pour la redresser</small></div>`;
+  const lay = visionLayout();
+  return `<div class="vfoot"><span>Disposition</span><div class="vseg" role="radiogroup" aria-label="Disposition du vision board">${VISION_LAYOUTS.map(([k, l]) => `<button class="${lay === k ? 'on' : ''}" role="radio" aria-checked="${lay === k}" data-action="vision-layout" data-key="${k}">${l}</button>`).join('')}</div>
+    <span>Me rappeler mon vision board</span><div class="vseg">${b('jamais', 'Jamais')}${b('jour', 'Chaque jour')}${b('semaine', 'Chaque semaine')}</div><small>Passe la souris sur une carte pour la mettre en avant</small></div>`;
 }
 
 // Plusieurs photos d'un coup : une carte par photo, en qualité d'origine, avec la même légende et le même domaine si donnés.
@@ -483,6 +493,7 @@ export const lifeHandlers = {
     const b = document.getElementById('vboard')?.closest('.vision-wrap');
     if (b?.requestFullscreen) b.requestFullscreen().catch(() => toast('Plein écran indisponible ici'));
   },
+  'vision-layout': (el) => update((s) => { s.shared.prefs.visionLayout = el.dataset.key; }),
   'vision-reminder': (el) => update((s) => { s.shared.prefs.visionReminder = el.dataset.key; }),
   'new-habit': () => openHabit(null),
   'edit-habit': (el) => openHabit(el.dataset.id),

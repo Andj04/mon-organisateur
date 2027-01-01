@@ -1315,3 +1315,103 @@ button.card.nudge { width: 100%; text-align: left; }
 /* Erreur au démarrage */
 .start-error { position: fixed; inset: 0; z-index: 9999; display: grid; place-content: center; gap: 12px; padding: 24px; max-width: 560px; margin: auto; text-align: left; background: var(--bg); color: var(--text); }
 .start-error code { display: block; margin-top: 6px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+
+/* ======================================================================
+   Vision board : dispositions (la disposition « Polaroïds » garde le style d'origine ci-dessus)
+   ====================================================================== */
+.vfoot .vseg + span { margin-left: 8px; }
+
+/* --- Collage : photos dans leur format réel, colonnes décalées, scotch et papiers colorés --- */
+.vboard.lay-collage { display: block; columns: 4 210px; column-gap: 22px; padding: 26px 10px 30px; }
+.lay-collage .vcard {
+  display: flex; width: 100%; break-inside: avoid; aspect-ratio: auto; margin: 0 0 -6px; padding: 10px 10px 12px;
+  transform: translate(calc(var(--dx) * .6), 0) rotate(calc(var(--rot) * 1.5)); border-radius: 4px; page-break-inside: avoid;
+}
+.lay-collage .vcard + .vcard { margin-top: 22px; }
+.lay-collage .vcard:hover, .lay-collage .vcard:focus-visible { transform: rotate(0deg) scale(1.05); z-index: 3; }
+.lay-collage .k-photo { padding: 0; background: transparent; box-shadow: none; gap: 0; }
+.lay-collage .k-photo .vc-img { flex: none; border-radius: 3px; min-height: 120px; box-shadow: 0 18px 34px -16px rgba(0, 0, 0, .9); background: rgba(255, 255, 255, .08); }
+.lay-collage .k-photo .vc-img img { height: auto; display: block; }
+.lay-collage .k-photo::before {
+  content: ""; position: absolute; z-index: 2; top: -11px; left: 50%; width: 86px; height: 24px;
+  background: rgba(255, 236, 170, .78); transform: translateX(-50%) rotate(var(--tape)); box-shadow: 0 2px 6px rgba(0, 0, 0, .25);
+  -webkit-mask: linear-gradient(90deg, transparent 0 3px, #000 3px calc(100% - 3px), transparent 0); mask: linear-gradient(90deg, transparent 0 3px, #000 3px calc(100% - 3px), transparent 0);
+}
+.lay-collage .k-photo strong, .lay-collage .k-photo small {
+  align-self: flex-start; margin-top: -14px; margin-left: 10px; padding: 3px 9px; background: #fff; color: #10131c; border-radius: 2px;
+  transform: rotate(calc(var(--tape) * -.6)); box-shadow: 0 6px 12px -6px rgba(0, 0, 0, .6); position: relative; z-index: 2;
+}
+.lay-collage .k-photo strong:empty, .lay-collage .k-photo small:empty { display: none; }
+.lay-collage .k-photo strong + small { margin-top: 4px; }
+.lay-collage .k-phrase { background: var(--paper); padding: 22px 18px; min-height: 150px; box-shadow: 0 16px 28px -16px rgba(0, 0, 0, .8); }
+.lay-collage .k-phrase .vc-quote { font-size: 22px; }
+.lay-collage .k-mot { background: var(--accent); color: var(--on-accent); padding: 22px 18px; min-height: 130px; }
+.lay-collage .k-mot small { color: inherit; opacity: .8; }
+.lay-collage .k-goal, .lay-collage .k-add { min-height: 150px; }
+
+/* --- Liège : tableau en liège, polaroïds épinglés et décalés --- */
+.vboard.lay-liege {
+  gap: 14px 6px; padding: 38px 30px 44px; border-radius: 18px;
+  background-color: #b5865a;
+  background-image:
+    radial-gradient(rgba(60, 30, 10, .22) 1px, transparent 1.6px),
+    radial-gradient(rgba(255, 235, 200, .12) 1px, transparent 1.6px),
+    radial-gradient(rgba(60, 30, 10, .12) 2px, transparent 2.6px);
+  background-size: 7px 7px, 11px 11px, 23px 23px;
+  background-position: 0 0, 3px 5px, 9px 2px;
+  box-shadow: inset 0 0 0 12px #7a5230, inset 0 0 0 14px #5c3c22, inset 0 0 60px rgba(40, 20, 5, .45);
+}
+.lay-liege .vcard { padding: 12px 12px 30px; border-radius: 3px; transform: translate(var(--dx), var(--dy)) rotate(calc(var(--rot) * 2)); box-shadow: 0 16px 26px -14px rgba(30, 15, 5, .85); }
+.lay-liege .vcard:hover, .lay-liege .vcard:focus-visible { transform: translate(var(--dx), calc(var(--dy) - 10px)) rotate(0deg) scale(1.05); z-index: 3; }
+.lay-liege .vcard::after {
+  content: ""; position: absolute; z-index: 3; top: 7px; left: 50%; width: 18px; height: 18px; border-radius: 50%; transform: translateX(-50%);
+  background: radial-gradient(circle at 35% 32%, rgba(255, 255, 255, .85) 0 2px, var(--pin) 3.5px); box-shadow: 0 4px 5px rgba(0, 0, 0, .45);
+}
+.lay-liege .vc-img { border-radius: 2px; }
+.lay-liege .k-phrase { background: var(--paper); }
+.lay-liege .k-mot { background: #fffdf5; }
+.lay-liege .k-add { background: rgba(255, 250, 240, .14); border-color: rgba(255, 250, 240, .7); transform: none; }
+.lay-liege .k-add::after { display: none; }
+
+/* --- Mosaïque : grille serrée façon magazine, cases de tailles variées --- */
+.vboard.lay-mosaique { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); grid-auto-rows: 170px; grid-auto-flow: dense; gap: 10px; padding: 14px 4px 20px; }
+.lay-mosaique .vcard { aspect-ratio: auto; transform: none; border-radius: 16px; overflow: hidden; padding: 16px; }
+.lay-mosaique .vcard:hover, .lay-mosaique .vcard:focus-visible { transform: scale(1.02); }
+.lay-mosaique .vcard:nth-child(7n + 1) { grid-column: span 2; grid-row: span 2; }
+.lay-mosaique .vcard:nth-child(7n + 4) { grid-column: span 2; }
+.lay-mosaique .vcard:nth-child(7n + 6) { grid-row: span 2; }
+.lay-mosaique .k-photo { padding: 0; justify-content: flex-end; }
+.lay-mosaique .k-photo .vc-img { position: absolute; inset: 0; border-radius: 0; }
+.lay-mosaique .k-photo::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, rgba(0, 0, 0, .7)); pointer-events: none; }
+.lay-mosaique .k-photo strong, .lay-mosaique .k-photo small { position: relative; z-index: 1; color: #fff; padding: 0 14px; }
+.lay-mosaique .k-photo strong { font-size: 15px; }
+.lay-mosaique .k-photo small { padding-bottom: 12px; color: rgba(255, 255, 255, .85); }
+.lay-mosaique .k-photo strong:empty { display: none; }
+.lay-mosaique .k-phrase { background: var(--paper); justify-content: center; }
+.lay-mosaique .k-phrase .vc-quote { font-size: clamp(18px, 2.2vw, 30px); }
+.lay-mosaique .k-mot { background: var(--accent); color: var(--on-accent); justify-content: center; }
+.lay-mosaique .k-mot small { color: inherit; opacity: .8; }
+.lay-mosaique .k-mot .vc-word { font-size: clamp(28px, 3.4vw, 48px); }
+
+@media (max-width: 899px) {
+  .m-vision .vboard.lay-collage { display: block; columns: 2; column-gap: 14px; padding: 18px 4px 24px; }
+  .m-vision .vboard.lay-liege { grid-template-columns: 1fr 1fr; gap: 14px 8px; padding: 30px 18px 34px; }
+  .m-vision .lay-liege .vcard { transform: translate(calc(var(--dx) * .4), calc(var(--dy) * .4)) rotate(calc(var(--rot) * 1.6)); }
+  .m-vision .vboard.lay-mosaique { grid-template-columns: 1fr 1fr; grid-auto-rows: 130px; gap: 8px; }
+  .m-vision .lay-mosaique .vcard:nth-child(7n + 4) { grid-column: span 2; }
+  .m-vision .vfoot { gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lay-collage .vcard, .lay-liege .vcard { transition: none; }
+}
+/* Ajustements : les phrases prennent la largeur de deux cases et ne débordent jamais */
+.lay-mosaique .k-phrase { grid-column: span 2; }
+.lay-mosaique .k-phrase .vc-quote { font-size: clamp(16px, 1.6vw, 24px); display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.lay-liege .vcard { padding-top: 32px; }
+@media (max-width: 899px) {
+  .lay-collage .k-phrase .vc-quote { font-size: 16px; }
+  .lay-collage .k-phrase { min-height: 0; padding: 16px 14px; }
+  .lay-collage .k-mot { min-height: 0; padding: 16px 14px; }
+  .lay-mosaique .k-phrase .vc-quote { font-size: 17px; -webkit-line-clamp: 4; }
+  .lay-liege .vc-quote { font-size: 15px; }
+}

@@ -32,6 +32,7 @@ const defaults = () => ({
       briefing: true, // résumé du matin
       startAlertDays: 1, // alerte « pas commencé » : 0 = le jour même, 1 ou 3 jours après la date de début
       visionReminder: 'jour', // rappel du vision board : 'jamais', 'jour' ou 'semaine'
+      visionLayout: 'polaroid', // disposition du vision board : 'polaroid', 'collage', 'liege' ou 'mosaique'
     },
   },
   // Coffre synchronisé dans ton Drive : mot de passe de l'assistant et autorisations Google longue durée.
