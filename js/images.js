@@ -103,6 +103,12 @@ export function photoTag(card, attrs = '') {
 export const hasPhoto = (card) => Boolean(card?.imageId || legacyImage(card?.image));
 export const previewURL = (id) => urls.get(id) || '';
 
+// Fichier d'origine d'une photo (pour l'export en image) : depuis l'appareil, sinon depuis Drive.
+export async function imageBlob(id) {
+  const rec = (await loadRaw(key(id))) || (driveOn() ? await download(id) : null);
+  return rec ? new Blob([rec.bytes], { type: rec.type }) : null;
+}
+
 async function upload(id, rec) {
   const k = await getKey();
   const enc = Boolean(k && state.settings.crypto);

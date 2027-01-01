@@ -1415,3 +1415,72 @@ button.card.nudge { width: 100%; text-align: left; }
   .lay-mosaique .k-phrase .vc-quote { font-size: 17px; -webkit-line-clamp: 4; }
   .lay-liege .vc-quote { font-size: 15px; }
 }
+
+/* ======================================================================
+   Tableau de bord : carte du vision board en grand et colonnes enrichies
+   ====================================================================== */
+@media (min-width: 900px) {
+  .d-home-top { grid-template-columns: minmax(0, 1.2fr) minmax(0, .85fr) minmax(0, 1.05fr); height: clamp(270px, 34vh, 360px); gap: 24px; }
+  .d-home-intro { min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
+  .d-home-top .d-hero { max-height: none; height: 100%; }
+}
+.d-vspot {
+  position: relative; display: grid; place-items: center; min-height: 0; height: 100%; border-radius: 26px; padding: 18px;
+  background: #10131c; color: #fff; text-decoration: none; overflow: hidden; isolation: isolate;
+}
+.d-vspot::before {
+  content: ""; position: absolute; inset: -20%; z-index: -1; opacity: .55;
+  background: radial-gradient(circle at 20% 20%, var(--accent) 0, transparent 45%), radial-gradient(circle at 85% 90%, var(--danger-dot) 0, transparent 40%);
+  filter: blur(30px);
+}
+.vs-chip { position: absolute; top: 14px; left: 14px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px; background: rgba(255, 255, 255, .14); backdrop-filter: blur(8px); font-size: 12px; font-weight: 600; }
+.vs-chip .ic { width: 13px; height: 13px; }
+.vs-frame {
+  position: relative; display: flex; flex-direction: column; height: 100%; max-height: 100%; aspect-ratio: 4 / 4.7; max-width: 100%;
+  padding: 10px 10px 0; background: #fff; border-radius: 6px; transform: rotate(-2.5deg);
+  box-shadow: 0 24px 44px -20px rgba(0, 0, 0, .9); transition: transform .5s var(--ease);
+}
+.d-vspot:hover .vs-frame { transform: rotate(0) scale(1.03); }
+.vs-tape { position: absolute; z-index: 2; top: -10px; left: 50%; width: 90px; height: 24px; transform: translateX(-50%) rotate(3deg); background: rgba(255, 236, 170, .8); box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
+.vs-img { flex: 1; min-height: 0; border-radius: 3px; overflow: hidden; background: #e9ebf2; display: grid; place-items: center; color: #8a90a2; }
+.vs-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vs-img .ic { width: 40px; height: 40px; }
+.vs-cap { display: grid; gap: 1px; padding: 8px 4px 10px; color: #10131c; }
+.vs-cap b { font: 700 15px/1.2 var(--font-title); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vs-cap small { font-size: 11.5px; color: #5a6072; }
+.d-vspot.is-phrase { place-items: center start; padding: 48px 26px 24px; background: var(--accent-soft); color: var(--text); }
+.d-vspot.is-phrase::before { opacity: .25; }
+.d-vspot.is-phrase .vs-chip { background: rgba(0, 0, 0, .06); }
+.vs-quote { font: 700 clamp(20px, 1.9vw, 28px)/1.2 var(--font-title); letter-spacing: -.02em; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.vs-domain { display: block; margin-top: 10px; color: var(--muted); font-size: 13px; }
+.d-vspot.is-empty { background: var(--surface-2); color: var(--text); border: 2px dashed var(--border); }
+.d-vspot.is-empty::before { display: none; }
+.vs-empty { display: grid; justify-items: center; gap: 6px; text-align: center; max-width: 260px; }
+.vs-empty .ic { width: 30px; height: 30px; color: var(--accent); }
+.vs-empty small { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.d-sub { margin: 18px 0 8px; font: 600 12px/1 "Inter", system-ui; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.d-evs.is-next .d-ev b { min-width: 74px; }
+.d-list.is-soon { opacity: .85; }
+@media (max-width: 899px) {
+  .d-vspot { height: auto; aspect-ratio: 1 / 1.05; margin: 14px 0 4px; }
+  .d-vspot.is-phrase { aspect-ratio: auto; min-height: 180px; }
+  .vs-frame { height: 100%; }
+}
+/* Le cadre occupe exactement la place de la carte, sans déborder */
+.d-vspot { padding: 20px 22px; }
+.vs-frame { width: 100%; height: 100%; aspect-ratio: auto; max-width: none; transform: rotate(-1.6deg); }
+.d-evs.is-next .d-ev b { min-width: 92px; white-space: nowrap; }
+.d-home-top .d-hero { -webkit-mask: linear-gradient(#000 calc(100% - 22px), transparent); mask: linear-gradient(#000 calc(100% - 22px), transparent); }
+@media (max-width: 899px) {
+  .d-vspot { padding: 18px; aspect-ratio: 1 / 1.1; }
+}
+.d-vspot:not(.is-phrase):not(.is-empty) { display: flex; }
+.d-vspot .vs-frame { flex: 1; min-height: 0; height: auto; }
+.vs-img { position: relative; }
+.vs-img img { position: absolute; inset: 0; }
+.d-vspot:not(.is-phrase):not(.is-empty) { flex-direction: column; align-items: stretch; }
+.d-evs.is-next .d-ev { grid-template-columns: 96px minmax(0, 1fr); }
+.d-evs.is-next .d-ev b { min-width: 0; }
+.vs-chip { left: auto; right: 14px; }
+.d-vspot.is-phrase .vs-chip { left: 14px; right: auto; }
+@media (max-width: 899px) { .d-vspot { aspect-ratio: 1 / .9; } }

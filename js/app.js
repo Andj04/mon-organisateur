@@ -379,6 +379,20 @@ const handlers = {
   'filter-project': (el) => { filter.project = el.dataset.key; render(); },
   'set-theme': (el) => { setTheme(el.dataset.key); render(); refreshPickers(); },
   'open-tutorial': () => openTutorial(),
+  'export-vision': async (el) => {
+    const layout = document.querySelector('[data-export-layout]')?.value;
+    el.disabled = true;
+    toast('Création de l\'image…');
+    try {
+      const { downloadVisionPNG } = await import('./vision-export.js');
+      await downloadVisionPNG(layout);
+      toast('Image du vision board téléchargée');
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      el.disabled = false;
+    }
+  },
   'set-role': (el) => update((s) => { s.shared.role = s.shared.role === el.dataset.key ? '' : el.dataset.key; }),
   'set-accent': (el) => { setAccent(el.dataset.key); render(); refreshPickers(); },
   'test-notif': () => testNotification(),

@@ -214,6 +214,7 @@ const DY = [6, -12, 14, -4, 10, -8, 2, 16, -10];
 const TAPE = [-6, 4, -2, 7, -8, 3, 5];
 const PIN = ['#ff5a3c', '#ffd23f', '#3ec1d3', '#ff8fab', '#7bd389', '#a29bfe'];
 const PAPER = ['#fff6d6', '#ffe3e3', '#e3f1ff', '#e9ffe3', '#f3e8ff', '#fff'];
+export const VISION_STYLE = { ROT, DX, DY, TAPE, PIN, PAPER };
 export const VISION_LAYOUTS = [['polaroid', 'Polaroïds'], ['collage', 'Collage'], ['liege', 'Liège'], ['mosaique', 'Mosaïque']];
 const visionLayout = () => (VISION_LAYOUTS.some(([k]) => k === state.shared.prefs.visionLayout) ? state.shared.prefs.visionLayout : 'polaroid');
 

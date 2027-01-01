@@ -45,15 +45,25 @@ const mondayOf = (iso) => addDays(iso, -((weekday(iso) + 6) % 7));
 const projectStats = (p) => projectProgress(p.id);
 
 // ---------- Accueil ----------
-function heroCard(today) {
+// Carte du vision board du jour, en grand : photo dans un cadre, ou phrase sur papier.
+function visionSpot(today) {
   const v = visionOfTheDay(today);
-  if (v) {
-    const img = v.kind === 'photo' ? photoTag(v) : '';
-    return `<a class="d-hero d-card d-hero-vision" href="#/vision">
-      ${img ? `<span class="hv-photo" style="--rot:-5deg">${img}<b>${esc(v.domain || '')}</b></span>` : ''}
-      <span class="hv-text"><span class="d-hero-main">« ${esc(v.kind === 'phrase' ? v.text : v.caption || v.domain || 'Ma vision')} »</span>
-      <span class="d-hero-meta">Une carte de ton vision board, différente chaque jour.</span></span>${shapes()}</a>`;
+  if (!v) {
+    return `<a class="d-vspot is-empty" href="#/vision">
+      <span class="vs-empty">${icon('image')}<strong>Ton vision board</strong><small>Ajoute des photos qui t'inspirent : chaque jour, l'une d'elles s'affichera ici, en grand.</small></span></a>`;
   }
+  const label = `<span class="vs-chip">${icon('sparkles')}Vision du jour</span>`;
+  if (v.kind === 'phrase') {
+    return `<a class="d-vspot is-phrase" href="#/vision">${label}<span class="vs-quote">« ${esc(v.text)} »</span>${v.domain ? `<small class="vs-domain">${esc(v.domain)}</small>` : ''}</a>`;
+  }
+  const img = photoTag(v);
+  return `<a class="d-vspot" href="#/vision" aria-label="Vision du jour : ${esc(v.caption || v.domain || 'photo')}">
+    ${label}
+    <span class="vs-frame"><span class="vs-tape" aria-hidden="true"></span><span class="vs-img">${img || icon('image')}</span>
+      <span class="vs-cap"><b>${esc(v.caption || v.domain || 'Ma vision')}</b>${v.caption && v.domain ? `<small>${esc(v.domain)}</small>` : ''}</span></span></a>`;
+}
+
+function heroCard(today) {
   const briefingOn = state.shared.prefs.briefing && Boolean(appPassword());
   const b = state.briefing;
   if (briefingOn && b.date === today && b.text) {
@@ -107,7 +117,7 @@ export function mobileTop() {
     <div><p class="m-date">${esc(cap(fmt(today, { weekday: 'long', day: 'numeric', month: 'long' })))}</p><h1>${hello}${state.shared.name ? ' ' + esc(state.shared.name) : ''}</h1></div>
     <a class="d-avatar m-avatar" href="#/plus" aria-label="Tout le reste et réglages">${initial ? esc(initial) : icon('sliders')}</a>
   </div>
-  ${heroCard(today)}
+  ${visionOfTheDay(today) ? visionSpot(today) : heroCard(today)}
   ${priority}
   <div class="d-progress"><span class="d-bar big"><i style="--w:${pct}%"></i></span><small>${total ? `${doneN} sur ${total}` : 'Journée libre'}</small></div>`;
 }
@@ -146,6 +156,18 @@ function homeView() {
     ? events.map((e) => `<button class="d-ev" data-action="open-event" data-id="${e.id}"><b>${e.allDay || !e.start ? 'Journée' : esc(e.start)}</b><span>${esc(e.title)}${e.location ? `<small>${esc(e.location)}</small>` : ''}</span></button>`).join('')
     : '<p class="d-empty">Journée libre.</p>';
 
+  // Les prochains jours, pour ne pas laisser la colonne vide quand aujourd'hui est calme.
+  const next = [];
+  for (let i = 1; i <= 5 && next.length < 4; i++) {
+    const d = addDays(today, i);
+    for (const e of eventsOn(d)) if (next.length < 4) next.push({ ...e, day: d });
+  }
+  const upcoming = next.length ? `<h3 class="d-sub">Prochains jours</h3><div class="d-evs is-next">${next.map((e) => `<button class="d-ev" data-action="open-event" data-id="${e.id}"><b>${esc(cap(fmt(e.day, { weekday: 'short' })))}${e.allDay || !e.start ? '' : ' ' + esc(e.start)}</b><span>${esc(e.title)}</span></button>`).join('')}</div>` : '';
+
+  // Tâches des trois prochains jours, en aperçu sous celles du jour.
+  const soon = open.filter((t) => t.due && t.due > today && t.due <= addDays(today, 3)).slice(0, 4);
+  const soonBlock = soon.length ? `<h3 class="d-sub">Bientôt</h3><div class="d-list is-soon">${soon.map((t) => taskRow(t)).join('')}</div>` : '';
+
   const monday = mondayOf(today);
   const wd = weekday(today);
   const needReview = (wd === 0 || wd === 1 || wd === 5)
@@ -172,6 +194,7 @@ function homeView() {
         ${priority}
         <div class="d-progress"><span class="d-bar big"><i style="--w:${pct}%"></i></span><small>${total ? `${doneN} sur ${total} faites aujourd'hui` : 'Ta journée est libre pour l\'instant'}</small></div>
       </div>
+      ${visionSpot(today)}
       ${heroCard(today)}
     </div>
     <div class="d-grid cols-3">
@@ -179,11 +202,12 @@ function homeView() {
         <h2 class="d-col-title"><i class="dot-late"></i>Aujourd'hui<small>${total ? `${doneN} faites sur ${total}` : ''}</small></h2>
         ${proposalsCard()}
         ${tasksCol}
+        ${soonBlock}
       </section>
       <section class="d-col d-plain" data-scroll="home-agenda">
         <h2 class="d-col-title"><i class="dot-ink"></i>Agenda<a class="see-all" href="#/agenda">Semaine</a></h2>
-        ${visionOfTheDay(today) ? briefingCard() : ''}
         <div class="d-evs">${evList}</div>
+        ${upcoming}
         ${followupsBlock(dueFollowups(), 'Relances du jour')}
         ${notStartedCard()}
         ${needReview ? `<a class="d-nudge" href="#/revue"><strong>C'est le moment de ta revue de la semaine</strong><span>5 minutes pour faire le point sur le retard, les blocages et les relances.</span><em>J'y vais</em></a>` : ''}

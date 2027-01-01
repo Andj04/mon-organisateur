@@ -7,6 +7,7 @@ import { notifPermission, notifSupported } from './notify.js';
 import { securitySection } from './secure.js';
 import { appearancePicker } from './theme.js';
 import { ROLES } from './onboarding.js';
+import { VISION_LAYOUTS } from './life.js';
 
 function syncCard() {
   const s = state.sync;
@@ -136,6 +137,16 @@ export function settingsView(theme) {
       </div>
       <p class="fine">L'apprentissage se fait uniquement sur ton appareil. Astuce : écris <b>#nom</b> dans une tâche pour choisir le projet directement.</p>
       <button class="btn ghost danger" data-action="reset-model">Oublier ce qui a été appris</button>
+    </div>
+  </section>
+
+  <section class="group">
+    <h3 class="group-title">Vision board</h3>
+    <div class="card form-card">
+      <label class="field"><span>Disposition de l'image</span>
+        <select data-export-layout>${VISION_LAYOUTS.map(([k, l]) => `<option value="${k}" ${(state.shared.prefs.visionLayout || 'polaroid') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <button class="btn" data-action="export-vision">${icon('download')}Exporter le vision board en PNG</button>
+      <p class="fine">L'image est créée sur ton appareil, avec tes photos en qualité d'origine (2400 pixels de large). Rien n'est envoyé en ligne.</p>
     </div>
   </section>
 

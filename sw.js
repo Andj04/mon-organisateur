@@ -1,5 +1,5 @@
 // Service worker : fonctionnement hors ligne, notifications et réveil périodique.
-const VERSION = 'v2.10.0';
+const VERSION = 'v2.11.0';
 const CACHE = 'mon-organisateur-' + VERSION;
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
@@ -7,7 +7,7 @@ const FILES = [
   'js/dates.js', 'js/db.js', 'js/extras.js', 'js/google.js', 'js/icons.js', 'js/mail.js', 'js/merge.js',
   'js/microsoft.js', 'js/notify.js', 'js/parser.js', 'js/recurrence.js', 'js/settings.js', 'js/sheets.js',
   'js/store.js', 'js/sync.js', 'js/text.js', 'js/timetable-parse.js', 'js/timetable.js', 'js/toast.js',
-  'js/today.js', 'js/views.js', 'js/ai-parse.js', 'js/briefing.js', 'js/mailtasks.js', 'js/desk.js', 'js/life.js', 'js/crypto.js', 'js/secure.js', 'js/theme.js', 'js/onboarding.js', 'js/ics.js', 'js/agenda-import.js', 'js/images.js', 'auth.html',
+  'js/today.js', 'js/views.js', 'js/ai-parse.js', 'js/briefing.js', 'js/mailtasks.js', 'js/desk.js', 'js/life.js', 'js/crypto.js', 'js/secure.js', 'js/theme.js', 'js/onboarding.js', 'js/ics.js', 'js/agenda-import.js', 'js/images.js', 'js/vision-export.js', 'auth.html',
   'fonts/bricolage.woff2', 'fonts/inter.woff2',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/badge-96.png',
 ];
