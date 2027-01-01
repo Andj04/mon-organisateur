@@ -6,6 +6,7 @@ import { mergeData } from './merge.js';
 import { load, save } from './db.js';
 import { encryptJSON, decryptJSON } from './crypto.js';
 import { todayISO } from './dates.js';
+import { syncImages } from './images.js';
 
 const FILE_NAME = 'mon-organisateur.json';
 const API = 'https://www.googleapis.com/drive/v3';
@@ -119,6 +120,7 @@ async function run(interactive) {
     await upload(file?.id, data, interactive);
     setStatus('ok');
     dailyCopy(data).catch(() => {}); // une copie datée par jour, sans bloquer la synchro
+    syncImages().catch((err) => console.warn('Photos du vision board', err.message)); // photos en qualité d'origine, à part
     onSynced();
     return true;
   } catch (e) {

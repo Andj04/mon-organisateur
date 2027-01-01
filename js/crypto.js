@@ -93,6 +93,21 @@ export async function decryptJSON(file, key) {
   }
 }
 
+// Fichiers binaires (photos) : même clé, même chiffrement AES-GCM. Le résultat commence par les 12 octets de l'IV.
+export async function encryptBytes(bytes, key) {
+  const iv = random(12);
+  const data = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv }, await aes(key, 'encrypt'), bytes));
+  const out = new Uint8Array(12 + data.length);
+  out.set(iv, 0);
+  out.set(data, 12);
+  return out;
+}
+
+export async function decryptBytes(bytes, key) {
+  const all = new Uint8Array(bytes);
+  return new Uint8Array(await subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12) }, await aes(key, 'decrypt'), all.slice(12)));
+}
+
 export class LockedError extends Error {
   constructor(meta) {
     super('Tes données Drive sont chiffrées : saisis ta phrase secrète dans Réglages.');

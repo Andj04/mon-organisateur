@@ -1,5 +1,6 @@
 // Interface ordinateur : une vue à la fois, en plein écran, sans défilement vertical de la page.
 // On passe d'une vue à l'autre avec les onglets, la molette ou les flèches du clavier.
+import { photoTag } from './images.js';
 import { state, appPassword } from './store.js';
 import { esc } from './text.js';
 import { icon } from './icons.js';
@@ -47,9 +48,9 @@ const projectStats = (p) => projectProgress(p.id);
 function heroCard(today) {
   const v = visionOfTheDay(today);
   if (v) {
-    const img = v.kind === 'photo' && /^data:image\/(jpeg|png|webp);base64,/.test(v.image || '') ? v.image : '';
+    const img = v.kind === 'photo' ? photoTag(v) : '';
     return `<a class="d-hero d-card d-hero-vision" href="#/vision">
-      ${img ? `<span class="hv-photo" style="--rot:-5deg"><img src="${img}" alt=""><b>${esc(v.domain || '')}</b></span>` : ''}
+      ${img ? `<span class="hv-photo" style="--rot:-5deg">${img}<b>${esc(v.domain || '')}</b></span>` : ''}
       <span class="hv-text"><span class="d-hero-main">« ${esc(v.kind === 'phrase' ? v.text : v.caption || v.domain || 'Ma vision')} »</span>
       <span class="d-hero-meta">Une carte de ton vision board, différente chaque jour.</span></span>${shapes()}</a>`;
   }

@@ -1,5 +1,6 @@
 // Gestion de vie : objectifs de l'année, vision board, habitudes, équilibre entre domaines,
 // et alerte quand une tâche n'a pas démarré à la date prévue.
+import { storeImage, photoTag, hasPhoto, legacyImage } from './images.js';
 import { state, update, uid } from './store.js';
 import { esc } from './text.js';
 import { icon } from './icons.js';
@@ -12,8 +13,6 @@ export { DOMAINS };
 const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`;
 const tomb = (s, id) => { s.deleted[id] = Date.now(); };
 const domainSelect = (name, value) => `<select name="${name}"><option value="">Aucun</option>${DOMAINS.map((d) => `<option ${d === value ? 'selected' : ''}>${d}</option>`).join('')}</select>`;
-// Seules les images enregistrées par l'application (JPEG, PNG ou WebP en base64) sont affichées.
-const safeImage = (src) => (typeof src === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(src) ? src : '');
 
 // ======================================================================
 // Calculs (sans affichage), testés dans tests/life.test.js
@@ -62,7 +61,7 @@ export function balanceIn(log, projects, days, now = Date.now()) {
 
 // Carte du vision board mise en avant aujourd'hui : change chaque jour.
 export function visionOfTheDay(today = todayISO()) {
-  const cards = state.vision.filter((c) => c.kind === 'phrase' || (c.kind === 'photo' && (c.image || c.caption)));
+  const cards = state.vision.filter((c) => c.kind === 'phrase' || (c.kind === 'photo' && (hasPhoto(c) || c.caption)));
   if (!cards.length) return null;
   const n = Math.floor(new Date(today + 'T12:00:00').getTime() / 86400000);
   return cards[n % cards.length];
@@ -105,24 +104,6 @@ export function toggleHabitDay(id, day) {
 export function startTask(id) {
   updateTask(id, { startedAt: Date.now() });
   toast('C\'est parti ! La tâche est marquée en cours.');
-}
-
-export function resizeImage(file, max = 720) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      const r = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.width * r);
-      c.height = Math.round(img.height * r);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url);
-      resolve(c.toDataURL('image/jpeg', 0.72));
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Cette image n\'a pas pu être lue.')); };
-    img.src = url;
-  });
 }
 
 // ======================================================================
@@ -237,9 +218,8 @@ function visionCard(c, i) {
     const pct = g ? Math.round(goalProgress(g) * 100) : 0;
     return `<button class="vcard k-goal" style="${rot}" data-action="edit-vision" data-id="${c.id}"><small>Objectif lié</small><span class="vc-word">${esc(g ? g.title : 'Objectif supprimé')}</span><span class="d-bar"><i style="--w:${pct}%"></i></span></button>`;
   }
-  const img = safeImage(c.image);
   return `<button class="vcard k-photo" style="${rot}" data-action="edit-vision" data-id="${c.id}">
-    <span class="vc-img">${img ? `<img src="${img}" alt="">` : `${icon('upload')}<em>Ajoute ta photo</em>`}</span>
+    <span class="vc-img">${photoTag(c) || `${icon('upload')}<em>Ajoute ta photo</em>`}</span>
     <strong>${esc(c.domain || '')}</strong><small>${esc(c.caption || '')}</small></button>`;
 }
 
@@ -262,12 +242,13 @@ export function openVision(id) {
   const c = id ? state.vision.find((x) => x.id === id) : { kind: 'photo', text: '', caption: '', domain: '', image: '', goalId: null };
   if (!c) return;
   let kind = c.kind;
-  let image = safeImage(c.image);
+  let image = legacyImage(c.image); // ancienne photo réduite, gardée tant qu'on n'en choisit pas une nouvelle
+  let imageId = c.imageId || '';
   const body = () => {
     if (kind === 'photo') return `
       <div class="field"><span>Photo</span>
-        <label class="vphoto">${image ? `<img src="${image}" alt="">` : `${icon('upload')}<em>Choisir une photo</em>`}<input type="file" name="image" accept="image/*" hidden></label>
-        <small class="fine">Elle est réduite avant l'enregistrement pour prendre peu de place dans ton Drive.</small></div>
+        <label class="vphoto">${photoTag({ imageId, image }) || `${icon('upload')}<em>Choisir une photo</em>`}<input type="file" name="image" accept="image/*" hidden></label>
+        <small class="fine">Gardée en qualité d'origine, sans réduction. Elle est rangée sur cet appareil et dans le dossier caché de ton Google Drive${state.settings.crypto ? ', chiffrée' : ''}.</small></div>
       <label class="field"><span>Légende</span><input name="caption" maxlength="80" value="${esc(c.caption || '')}" placeholder="Ex : mon premier poste en conseil"></label>
       <label class="field"><span>Domaine</span>${domainSelect('domain', c.domain)}</label>`;
     if (kind === 'objectif') return state.goals.length
@@ -297,7 +278,8 @@ export function openVision(id) {
     form.addEventListener('change', async (e) => {
       if (e.target.name !== 'image' || !e.target.files[0]) return;
       try {
-        image = await resizeImage(e.target.files[0]);
+        imageId = await storeImage(e.target.files[0]);
+        image = '';
         const caption = form.caption?.value;
         redraw();
         if (caption != null) form.caption.value = caption;
@@ -306,7 +288,7 @@ export function openVision(id) {
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const v = (n) => form.elements[n]?.value?.trim() ?? '';
-      const item = { ...(id ? { id } : { order: Date.now() }), kind, domain: v('domain'), text: v('text'), caption: v('caption'), image: kind === 'photo' ? image : '', goalId: kind === 'objectif' ? v('goalId') || null : null };
+      const item = { ...(id ? { id } : { order: Date.now() }), kind, domain: v('domain'), text: v('text'), caption: v('caption'), image: kind === 'photo' && !imageId ? image : '', imageId: kind === 'photo' ? imageId : '', goalId: kind === 'objectif' ? v('goalId') || null : null };
       if (kind === 'objectif' && !item.goalId) { toast('Crée d\'abord un objectif'); return; }
       if ((kind === 'phrase' || kind === 'mot') && !item.text) { toast('Écris ta phrase ou ton mot'); return; }
       saveItem('vision', item);
